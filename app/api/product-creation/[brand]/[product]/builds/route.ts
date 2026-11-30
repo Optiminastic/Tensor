@@ -13,6 +13,8 @@ const BUILT_IN_BACKGROUND = new Set([
   'duo-snap',
   'couple-date-plank',
   'registry',
+  // Typed values instead of an order (Tensor-Core's manual/builds).
+  'manual',
 ])
 
 /** Starts (or reuses) a background build of a product's print file. */

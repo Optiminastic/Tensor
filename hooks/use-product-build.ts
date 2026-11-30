@@ -15,11 +15,15 @@ interface ProductBuildState {
 }
 
 /**
- * A background build of one product's print file for one order: start it,
- * check on it every moment or so until it is done or failed. Starting again
- * for the same order returns the build already made.
+ * A background build of one product's print file: start it, check on it
+ * every moment or so until it is done or failed. Starting again with the
+ * same request returns the build already made. `request` is the JSON body.
  */
-export function useProductBuild(brand: string, product: string, order: string): ProductBuildState {
+export function useProductBuild(
+  brand: string,
+  product: string,
+  request: string,
+): ProductBuildState {
   const [build, setBuild] = useState<ProductBuild | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [starting, setStarting] = useState(false)
@@ -39,11 +43,11 @@ export function useProductBuild(brand: string, product: string, order: string): 
   const start = useCallback(async (): Promise<void> => {
     setError(null)
     setStarting(true)
-    const res = await startProductBuild(brand, product, order)
+    const res = await startProductBuild(brand, product, request)
     setStarting(false)
     if (!('id' in res)) setError(res.error)
     else setBuild(res)
-  }, [brand, product, order])
+  }, [brand, product, request])
 
   return { build, error, starting, running, start }
 }

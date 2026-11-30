@@ -5,7 +5,7 @@ import type { JSX } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { useProductBuild } from '@/hooks/use-product-build'
-import { productBuildFileUrl } from '@/lib/product-creation'
+import { orderBuildRequest, productBuildFileUrl } from '@/lib/product-creation'
 
 interface BackgroundBuildButtonProps {
   brand: string
@@ -25,7 +25,11 @@ export function BackgroundBuildButton({
   order,
   label,
 }: BackgroundBuildButtonProps): JSX.Element {
-  const { build, error, starting, running, start } = useProductBuild(brand, product, order)
+  const { build, error, starting, running, start } = useProductBuild(
+    brand,
+    product,
+    orderBuildRequest(order),
+  )
 
   if (build?.status === 'done') {
     return (

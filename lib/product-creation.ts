@@ -1,3 +1,9 @@
+import {
+  type ManualFields,
+  ManualFieldsSchema,
+  type ManualProduct,
+  ManualProductsSchema,
+} from '@/lib/validators/manual-build'
 import { type PhotoSheetSummary, parsePhotoSheetSummary } from '@/lib/validators/photo-sheet'
 
 /**
@@ -129,20 +135,71 @@ async function buildRequest(
   return res.ok ? payload : { error: payload.detail ?? 'Could not reach the build.' }
 }
 
-/** Starts a background build of a product's print file, or finds the one already made. */
+/**
+ * Starts a background build of a product's print file, or finds the one
+ * already made. `body` is the request as JSON: an order's
+ * `{order_number, format}`, or a manual build's `{sku, values}`.
+ */
 export function startProductBuild(
   brand: string,
   product: string,
-  orderNumber: string,
+  body: string,
 ): Promise<ProductBuild | { error: string }> {
   return buildRequest(
     `/api/product-creation/${encodeURIComponent(brand)}/${encodeURIComponent(product)}/builds`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ order_number: orderNumber, format: '3mf' }),
-    },
+    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body },
   )
+}
+
+/** The request body of an order's background build. */
+export function orderBuildRequest(orderNumber: string): string {
+  return JSON.stringify({ order_number: orderNumber, format: '3mf' })
+}
+
+/**
+ * The build made from typed values: any registry product with a field
+ * mapping, its inputs read from that mapping.
+ */
+export const MANUAL_PRODUCT: CreatableProduct = {
+  value: 'manual',
+  label: 'Typed values',
+  hint: '',
+  download: { format: '3mf', label: 'Download file', background: true },
+  buildFirst: true,
+  check: 'check every value before printing.',
+}
+
+/** The registry products that can be made from typed values. */
+export async function fetchManualProducts(
+  brand: string,
+): Promise<ManualProduct[] | { error: string }> {
+  const res = await fetch(`/api/product-creation/${encodeURIComponent(brand)}/manual-inputs`, {
+    cache: 'no-store',
+  })
+  const payload: unknown = await res.json().catch(() => ({}))
+  if (!res.ok) return { error: detailOf(payload, 'Could not read the registry products.') }
+  const parsed = ManualProductsSchema.safeParse(payload)
+  return parsed.success ? parsed.data.items : { error: 'The registry products could not be read.' }
+}
+
+/** The inputs one registry SKU takes. */
+export async function fetchManualFields(
+  brand: string,
+  sku: string,
+): Promise<ManualFields | { error: string }> {
+  const res = await fetch(
+    `/api/product-creation/${encodeURIComponent(brand)}/manual-inputs?sku=${encodeURIComponent(sku)}`,
+    { cache: 'no-store' },
+  )
+  const payload: unknown = await res.json().catch(() => ({}))
+  if (!res.ok) return { error: detailOf(payload, 'Could not read the product’s inputs.') }
+  const parsed = ManualFieldsSchema.safeParse(payload)
+  return parsed.success ? parsed.data : { error: 'The product’s inputs could not be read.' }
+}
+
+function detailOf(payload: unknown, fallback: string): string {
+  const d = (payload as { detail?: unknown } | null)?.detail
+  return typeof d === 'string' && d ? d : fallback
 }
 
 /** A background build's current state. */

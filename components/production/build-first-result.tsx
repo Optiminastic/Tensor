@@ -8,6 +8,7 @@ import { Card } from '@/components/ui/card'
 import { useProductBuild } from '@/hooks/use-product-build'
 import {
   type CreatableProduct,
+  orderBuildRequest,
   productBuildFileUrl,
   productBuildPartUrl,
   productBuildPreviewUrl,
@@ -16,7 +17,12 @@ import {
 interface BuildFirstResultProps {
   brand: string
   product: CreatableProduct
+  /** The order it is built from; a manual build passes `subject` and `request` instead. */
   order: string
+  /** What the file is of, shown above it: "Order 116597" by default. */
+  subject?: string
+  /** The build request as JSON; an order's by default. */
+  request?: string
 }
 
 /**
@@ -24,8 +30,19 @@ interface BuildFirstResultProps {
  * build starts at once, and the preview and the 3MF appear together when it
  * lands - a second or two.
  */
-export function BuildFirstResult({ brand, product, order }: BuildFirstResultProps): JSX.Element {
-  const { build, error, starting, running, start } = useProductBuild(brand, product.value, order)
+export function BuildFirstResult({
+  brand,
+  product,
+  order,
+  subject,
+  request,
+}: BuildFirstResultProps): JSX.Element {
+  const { build, error, starting, running, start } = useProductBuild(
+    brand,
+    product.value,
+    request ?? orderBuildRequest(order),
+  )
+  const title = subject ?? `Order ${order}`
 
   useEffect(() => {
     void start()
@@ -36,7 +53,7 @@ export function BuildFirstResult({ brand, product, order }: BuildFirstResultProp
     <Card className="flex w-full max-w-5xl flex-col gap-4 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm">
-          Order <span className="font-mono">{order}</span> — {product.check}
+          <span className="font-mono">{title}</span> — {product.check}
         </p>
         {build?.status === 'done' ? (
           <div className="flex flex-wrap gap-2">
@@ -87,7 +104,7 @@ export function BuildFirstResult({ brand, product, order }: BuildFirstResultProp
         // Drawn by the backend from the model; not a static asset next/image can optimise.
         <img
           src={productBuildPreviewUrl(brand, build.id)}
-          alt={`${product.label} for order ${order}`}
+          alt={`${product.label}: ${title}`}
           className="border-border w-full rounded-md border"
         />
       ) : null}
