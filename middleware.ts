@@ -32,6 +32,10 @@ function rememberBrand(request: NextRequest, response: NextResponse): void {
   if (segments[0] !== 'dashboard') return
   const brand = segments[1]
   if (!brand || reservedSegments.includes(brand)) return
+  // Only when it changes. A Set-Cookie on a server action's response makes
+  // Next re-render the page, so writing it on every request turned the
+  // registry's load-on-render action into a reload loop (several a second).
+  if (request.cookies.get('last_brand')?.value === brand) return
   response.cookies.set('last_brand', brand, { path: '/', httpOnly: true, sameSite: 'lax' })
 }
 
