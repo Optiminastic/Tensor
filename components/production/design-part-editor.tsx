@@ -12,7 +12,7 @@ import { ColourPartsPanel } from '@/components/production/colour-parts-panel'
 import { useDesignTemplates } from '@/components/production/design-templates-context'
 import { FieldMapEditor } from '@/components/production/field-map-editor'
 import { TemplateUploadButton } from '@/components/production/template-upload-button'
-import { VariantDesignRows } from '@/components/production/variant-design-rows'
+import { printsReadyModel, VariantDesignRows } from '@/components/production/variant-design-rows'
 import { Button } from '@/components/ui/button'
 import { Select } from '@/components/ui/select'
 import type { ProductPart, RegistryProductDetail } from '@/lib/validators/registry'
@@ -77,6 +77,10 @@ export function DesignPartEditor({
   if (!fields) {
     return <p className="text-muted-foreground text-sm">Loading…</p>
   }
+  // Every SKU of this part prints an uploaded .3mf as it is: nothing is
+  // built, so the build's settings (fields, colours, readiness) do not apply.
+  const active = product.variants.filter(v => (v.sku ?? '').trim() !== '' && v.status !== 'retired')
+  const readyOnly = active.length > 0 && active.every(v => printsReadyModel(v, part.role))
 
   return (
     <div className="border-border flex flex-col gap-4 rounded-md border p-3">
@@ -97,39 +101,47 @@ export function DesignPartEditor({
         />
       )}
 
-      <div className="border-border flex flex-col gap-2 border-t pt-3">
-        <div className="flex flex-col gap-0.5">
-          <h3 className="text-sm font-medium">Personalisation fields</h3>
-          <p className="text-muted-foreground text-xs">
-            What the customer types, and where it goes in this file.
-          </p>
-        </div>
+      {readyOnly ? (
+        <p className="border-border text-muted-foreground border-t pt-3 text-sm text-pretty">
+          Every SKU below prints its uploaded <span className="font-mono text-xs">.3mf</span> as it
+          is. Nothing is personalised or built for an order, and the colours come from the file
+          itself.
+        </p>
+      ) : (
+        <div className="border-border flex flex-col gap-2 border-t pt-3">
+          <div className="flex flex-col gap-0.5">
+            <h3 className="text-sm font-medium">Personalisation fields</h3>
+            <p className="text-muted-foreground text-xs">
+              What the customer types, and where it goes in this file.
+            </p>
+          </div>
 
-        {/* Said in full, because until recently this was a dead end: the
+          {/* Said in full, because until recently this was a dead end: the
             dropdown is built from THIS product's own orders, so a design that
             has not sold could not be mapped at all. Both ways out are named
             here rather than left to be discovered. */}
-        {fields.properties.length === 0 ? (
-          <p className="text-muted-foreground text-sm">
-            No recent order has carried a personalisation field for this product&rsquo;s SKUs —
-            either none needs one, or nothing has sold yet. You can still map it: choose{' '}
-            <span className="text-foreground">Type a field name…</span> and enter the
-            storefront&rsquo;s own wording, or add <span className="font-mono text-xs">@from</span>{' '}
-            comments to the <span className="font-mono text-xs">.scad</span> and press Suggest
-            mapping.
-          </p>
-        ) : null}
+          {fields.properties.length === 0 ? (
+            <p className="text-muted-foreground text-sm">
+              No recent order has carried a personalisation field for this product&rsquo;s SKUs —
+              either none needs one, or nothing has sold yet. You can still map it: choose{' '}
+              <span className="text-foreground">Type a field name…</span> and enter the
+              storefront&rsquo;s own wording, or add{' '}
+              <span className="font-mono text-xs">@from</span> comments to the{' '}
+              <span className="font-mono text-xs">.scad</span> and press Suggest mapping.
+            </p>
+          ) : null}
 
-        <FieldMapEditor
-          brand={brand}
-          productCode={product.code}
-          role={part.role}
-          properties={fields.properties}
-          params={fields.params}
-          maps={fields.maps}
-          onSaved={onChanged}
-        />
-      </div>
+          <FieldMapEditor
+            brand={brand}
+            productCode={product.code}
+            role={part.role}
+            properties={fields.properties}
+            params={fields.params}
+            maps={fields.maps}
+            onSaved={onChanged}
+          />
+        </div>
+      )}
 
       {/* Colour is the other half of a design file, and the half that had no
           configuration at all: the renderer painted PART="base" white and
@@ -152,15 +164,17 @@ export function DesignPartEditor({
           </div>
         ) : null}
 
-        <ColourPartsPanel
-          brand={brand}
-          productCode={product.code}
-          role={part.role}
-          variants={product.variants}
-        />
+        {readyOnly ? null : (
+          <ColourPartsPanel
+            brand={brand}
+            productCode={product.code}
+            role={part.role}
+            variants={product.variants}
+          />
+        )}
       </div>
 
-      <Readiness fields={fields} />
+      {readyOnly ? null : <Readiness fields={fields} />}
     </div>
   )
 }
