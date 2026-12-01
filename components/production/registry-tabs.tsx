@@ -3,6 +3,10 @@
 import type { JSX } from 'react'
 
 import { ComponentRegistryTable } from '@/components/production/component-registry-table'
+import {
+  DesignModelsProvider,
+  type ReadyModel,
+} from '@/components/production/design-models-context'
 import { DesignRegistryTable } from '@/components/production/design-registry-table'
 import { DesignTemplatesProvider } from '@/components/production/design-templates-context'
 import { ProductRegistryPanel } from '@/components/production/product-registry-panel'
@@ -22,6 +26,8 @@ interface RegistryTabsProps {
   templates: DesignTemplate[]
   /** The stored part files, shown as the Designs tab’s third section. */
   partFiles?: PartFile[]
+  /** Uploaded designs a SKU can print from as they are (Designs page). */
+  readyModels?: ReadyModel[]
   /**
    * Which tabs this page carries. All four when omitted.
    *
@@ -74,6 +80,7 @@ export function RegistryTabs({
   products,
   templates,
   partFiles,
+  readyModels,
   only,
 }: RegistryTabsProps): JSX.Element {
   const all: TabItem[] = [
@@ -103,15 +110,17 @@ export function RegistryTabs({
           design file too, and without this its picker would silently offer an
           empty list rather than fail. */}
       <DesignTemplatesProvider templates={templates}>
-        {active === COMPONENTS_TAB ? (
-          <div className={SCROLL_AREA}>
-            <ComponentRegistryTable brand={brand} items={components} />
-          </div>
-        ) : null}
+        <DesignModelsProvider models={readyModels ?? []}>
+          {active === COMPONENTS_TAB ? (
+            <div className={SCROLL_AREA}>
+              <ComponentRegistryTable brand={brand} items={components} />
+            </div>
+          ) : null}
 
-        {active === PRODUCTS_TAB ? (
-          <ProductRegistryPanel brand={brand} products={products} components={components} />
-        ) : null}
+          {active === PRODUCTS_TAB ? (
+            <ProductRegistryPanel brand={brand} products={products} components={components} />
+          ) : null}
+        </DesignModelsProvider>
       </DesignTemplatesProvider>
 
       {active === DESIGNS_TAB ? (

@@ -9,6 +9,7 @@ import {
 } from '@/app/dashboard/[brand]/production/design-fields-actions'
 import { assignVariantDesign } from '@/app/dashboard/[brand]/production/registry-actions'
 import { DesignFileUpload } from '@/components/production/design-file-upload'
+import { useDesignModels, type ReadyModel } from '@/components/production/design-models-context'
 import { useDesignTemplates } from '@/components/production/design-templates-context'
 import { VariantFieldMapDialog } from '@/components/production/variant-field-map-dialog'
 import { Select } from '@/components/ui/select'
@@ -55,6 +56,7 @@ export function VariantDesignRows({
   onChanged,
 }: VariantDesignRowsProps): JSX.Element {
   const templates = useDesignTemplates()
+  const models = useDesignModels()
   const active = variants.filter(v => (v.sku ?? '').trim() !== '' && v.status !== 'retired')
 
   if (active.length === 0) {
@@ -85,6 +87,7 @@ export function VariantDesignRows({
             role={role}
             variant={variant}
             templates={templates}
+            models={models}
             previewKey={previewBySKU[(variant.sku ?? '').trim()] ?? ''}
             productTemplate={productTemplate}
             onChanged={onChanged}
@@ -95,12 +98,23 @@ export function VariantDesignRows({
   )
 }
 
+/** How a ready model's id is told apart from a template key in one dropdown. */
+const DESIGN_PREFIX = 'design:'
+
+/** The uploaded designs, the ones made for this SKU first. */
+function readyModelsFor(models: ReadyModel[], sku: string): ReadyModel[] {
+  const mine = models.filter(m => m.sku === sku)
+  return [...mine, ...models.filter(m => m.sku !== sku)]
+}
+
 interface VariantRowProps {
   brand: string
   productCode: string
   role: string
   variant: RegistryVariant
   templates: ReturnType<typeof useDesignTemplates>
+  /** Uploaded designs (Designs page) the SKU can print from as they are. */
+  models: ReadyModel[]
   previewKey: string
   productTemplate: string
   onChanged: () => void
@@ -113,6 +127,7 @@ function VariantRow({
   role,
   variant,
   templates,
+  models,
   previewKey,
   productTemplate,
   onChanged,
@@ -126,7 +141,15 @@ function VariantRow({
     `${productCode}_${role}_${sku}${slot}`.toLowerCase().replace(/[^a-z0-9]+/g, '_')
   // The row's own file, or "" when it follows the product. variant.design is
   // the active row for this role, which the backend resolves per variant.
-  const own = variant.design?.role === role ? (variant.design.template_key ?? '') : ''
+  // An uploaded design is held as "design:<id>" so one dropdown can offer both
+  // kinds of file: a template (.scad, built per order) or a ready model (.3mf,
+  // printed as it is - for a part nothing personalises).
+  const own =
+    variant.design?.role === role
+      ? variant.design.design_id
+        ? `${DESIGN_PREFIX}${variant.design.design_id}`
+        : (variant.design.template_key ?? '')
+      : ''
   const [printing, setPrinting] = useState(own)
   const [preview, setPreview] = useState(previewKey)
   const [busy, setBusy] = useState(false)
@@ -152,7 +175,10 @@ function VariantRow({
     // EMPTY CLEARS THIS SKU'S OWN FILE, which is a real state and not a
     // refusal: it is how one colourway stops using a file so the file can be
     // removed, and how a SKU goes back to whatever its siblings print from.
-    if (!(await run(() => assignVariantDesign(brand, variant.id, { role, template_key: key })))) {
+    const write = key.startsWith(DESIGN_PREFIX)
+      ? { role, design_id: key.slice(DESIGN_PREFIX.length) }
+      : { role, template_key: key }
+    if (!(await run(() => assignVariantDesign(brand, variant.id, write)))) {
       setPrinting(previous)
     }
   }
@@ -175,6 +201,8 @@ function VariantRow({
         <span className="text-muted-foreground text-sm">{variant.name}</span>
         {own === '' ? (
           <Tag tone="muted">Follows the product</Tag>
+        ) : own.startsWith(DESIGN_PREFIX) ? (
+          <Tag tone="accent">Ready model (.3mf)</Tag>
         ) : (
           <Tag tone="accent">Its own file</Tag>
         )}
@@ -193,11 +221,23 @@ function VariantRow({
                 ? 'Nothing prints this'
                 : `Follow the product — ${productTemplate}`}
             </option>
-            {templatesForSection(templates, 'print', printing).map(t => (
-              <option key={t.key} value={t.key}>
-                {templateLabel(t)}
-              </option>
-            ))}
+            <optgroup label="Template (.scad), built for each order">
+              {templatesForSection(templates, 'print', printing).map(t => (
+                <option key={t.key} value={t.key}>
+                  {templateLabel(t)}
+                </option>
+              ))}
+            </optgroup>
+            {models.length > 0 ? (
+              <optgroup label="Ready model (.3mf), from Designs">
+                {readyModelsFor(models, sku).map(m => (
+                  <option key={m.id} value={`${DESIGN_PREFIX}${m.id}`}>
+                    {m.name}
+                    {m.sku === sku ? ' · this SKU' : ''}
+                  </option>
+                ))}
+              </optgroup>
+            ) : null}
           </Select>
         </label>
 
@@ -237,7 +277,9 @@ function VariantRow({
           productCode={productCode}
           role={role}
           variant={variant}
-          templateKey={printing === '' ? productTemplate : printing}
+          templateKey={
+            printing === '' ? productTemplate : printing.startsWith(DESIGN_PREFIX) ? '' : printing
+          }
           onChanged={onChanged}
         />
       </div>

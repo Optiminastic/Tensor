@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import type { JSX } from 'react'
 
 import { PageHeading } from '@/components/dashboard/page-heading'
+import type { ReadyModel } from '@/components/production/design-models-context'
 import { RegistryTabs } from '@/components/production/registry-tabs'
 import { requirePermission } from '@/lib/authz'
 import { resolveBackendToken } from '@/lib/backend-token'
@@ -9,6 +10,7 @@ import type { InventoryItem } from '@/lib/validators/inventory'
 import type { PartFile } from '@/lib/validators/part-files'
 import type { DesignTemplate, RegistryProduct } from '@/lib/validators/registry'
 import { listDesignTemplates } from '@/services/design-templates.service'
+import { listDesigns } from '@/services/designs.service'
 import { InventoryServiceError, listInventoryItems } from '@/services/inventory.service'
 import { listPartFiles } from '@/services/part-files.service'
 import { listRegistryProducts, RegistryServiceError } from '@/services/registry.service'
@@ -50,6 +52,7 @@ export default async function DesignRegistryPage({
   let products: RegistryProduct[] = []
   let templates: DesignTemplate[] = []
   let partFiles: PartFile[] = []
+  let readyModels: ReadyModel[] = []
   let error: string | null = null
   const { token, error: tokenError } = await resolveBackendToken()
   if (!token) {
@@ -63,11 +66,12 @@ export default async function DesignRegistryPage({
     // product's full definition is loaded by the panel on its own
     // (loadProductWorkspace): this page used to fetch every product's
     // definition, one call each, on every load and again after every save.
-    const [inv, files, tmpls, prods] = await Promise.allSettled([
+    const [inv, files, tmpls, prods, designs] = await Promise.allSettled([
       listInventoryItems(token),
       listPartFiles(token),
       listDesignTemplates(token),
       listRegistryProducts(token),
+      listDesigns(token, brand),
     ])
     if (inv.status === 'fulfilled') {
       components = inv.value
@@ -81,6 +85,12 @@ export default async function DesignRegistryPage({
     // the registry: those tabs render empty instead.
     partFiles = files.status === 'fulfilled' ? files.value : []
     templates = tmpls.status === 'fulfilled' ? tmpls.value : []
+    // The uploaded designs a SKU can print from as they are (a ready 3MF with
+    // nothing personalised). A failed read only empties that list.
+    readyModels =
+      designs.status === 'fulfilled'
+        ? designs.value.map(d => ({ id: d.id, name: d.name, sku: d.sku ?? null }))
+        : []
     if (prods.status === 'fulfilled') {
       products = prods.value
     } else if (!error) {
@@ -116,6 +126,7 @@ export default async function DesignRegistryPage({
               products={products}
               templates={templates}
               partFiles={partFiles}
+              readyModels={readyModels}
             />
           </div>
         </>
