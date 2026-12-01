@@ -101,14 +101,6 @@ export function VariantDesignRows({
 /** How a ready model's id is told apart from a template key in one dropdown. */
 const DESIGN_PREFIX = 'design:'
 
-/**
- * Whether a SKU prints an uploaded .3mf as it is for this part, rather than a
- * template built per order.
- */
-export function printsReadyModel(variant: RegistryVariant, role: string): boolean {
-  return variant.design?.role === role && Boolean(variant.design.design_id)
-}
-
 /** The uploaded designs, the ones made for this SKU first. */
 function readyModelsFor(models: ReadyModel[], sku: string): ReadyModel[] {
   const mine = models.filter(m => m.sku === sku)
@@ -159,7 +151,6 @@ function VariantRow({
         : (variant.design.template_key ?? '')
       : ''
   const [printing, setPrinting] = useState(own)
-  const readyModel = printing.startsWith(DESIGN_PREFIX)
   const [preview, setPreview] = useState(previewKey)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -211,7 +202,7 @@ function VariantRow({
         {own === '' ? (
           <Tag tone="muted">Follows the product</Tag>
         ) : own.startsWith(DESIGN_PREFIX) ? (
-          <Tag tone="accent">Prints the .3mf as it is</Tag>
+          <Tag tone="accent">Ready model (.3mf)</Tag>
         ) : (
           <Tag tone="accent">Its own file</Tag>
         )}
@@ -230,21 +221,23 @@ function VariantRow({
                 ? 'Nothing prints this'
                 : `Follow the product — ${productTemplate}`}
             </option>
-            {/* ONE LIST. A .scad is built for each order from what the
-                customer typed; a .3mf from the Designs page is already the
-                print and goes to the printer as it is. Which one a SKU names
-                is the whole difference, so they sit side by side, each
-                marked with its kind. */}
-            {templatesForSection(templates, 'print', printing).map(t => (
-              <option key={t.key} value={t.key}>
-                {templateLabel(t)} (.scad)
-              </option>
-            ))}
-            {readyModelsFor(models, sku).map(m => (
-              <option key={m.id} value={`${DESIGN_PREFIX}${m.id}`}>
-                {m.name} (.3mf)
-              </option>
-            ))}
+            <optgroup label="Template (.scad), built for each order">
+              {templatesForSection(templates, 'print', printing).map(t => (
+                <option key={t.key} value={t.key}>
+                  {templateLabel(t)}
+                </option>
+              ))}
+            </optgroup>
+            {models.length > 0 ? (
+              <optgroup label="Ready model (.3mf), from Designs">
+                {readyModelsFor(models, sku).map(m => (
+                  <option key={m.id} value={`${DESIGN_PREFIX}${m.id}`}>
+                    {m.name}
+                    {m.sku === sku ? ' · this SKU' : ''}
+                  </option>
+                ))}
+              </optgroup>
+            ) : null}
           </Select>
         </label>
 
@@ -254,45 +247,41 @@ function VariantRow({
           onUploaded={key => choosePrinting(key)}
         />
 
-        {/* A ready model prints as it is: nothing is built, so there is no
-            preview to choose and no field to map. */}
-        {readyModel ? null : (
-          <>
-            {/* The file the customer approves, which is not the file that prints.
+        {/* The file the customer approves, which is not the file that prints.
             Cleared back to none is a real state: the link then shows the
             model that will be made. */}
-            <label className="flex min-w-56 flex-1 flex-col gap-1">
-              <span className="text-muted-foreground text-xs">Customer sees</span>
-              <Select
-                value={preview}
-                disabled={busy}
-                onChange={e => void choosePreview(e.target.value)}
-              >
-                <option value="">The model that prints</option>
-                {templatesForSection(templates, 'preview', preview).map(t => (
-                  <option key={t.key} value={t.key}>
-                    {templateLabel(t)}
-                  </option>
-                ))}
-              </Select>
-            </label>
+        <label className="flex min-w-56 flex-1 flex-col gap-1">
+          <span className="text-muted-foreground text-xs">Customer sees</span>
+          <Select
+            value={preview}
+            disabled={busy}
+            onChange={e => void choosePreview(e.target.value)}
+          >
+            <option value="">The model that prints</option>
+            {templatesForSection(templates, 'preview', preview).map(t => (
+              <option key={t.key} value={t.key}>
+                {templateLabel(t)}
+              </option>
+            ))}
+          </Select>
+        </label>
 
-            <DesignFileUpload
-              brand={brand}
-              uploadKey={slotKey('_preview')}
-              onUploaded={key => choosePreview(key)}
-            />
+        <DesignFileUpload
+          brand={brand}
+          uploadKey={slotKey('_preview')}
+          onUploaded={key => choosePreview(key)}
+        />
 
-            <VariantFieldMapDialog
-              brand={brand}
-              productCode={productCode}
-              role={role}
-              variant={variant}
-              templateKey={printing === '' ? productTemplate : printing}
-              onChanged={onChanged}
-            />
-          </>
-        )}
+        <VariantFieldMapDialog
+          brand={brand}
+          productCode={productCode}
+          role={role}
+          variant={variant}
+          templateKey={
+            printing === '' ? productTemplate : printing.startsWith(DESIGN_PREFIX) ? '' : printing
+          }
+          onChanged={onChanged}
+        />
       </div>
 
       {error ? (
