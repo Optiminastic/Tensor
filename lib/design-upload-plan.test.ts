@@ -22,6 +22,13 @@ describe('planDesignUploads', () => {
     expect(plan.skipped).toHaveLength(0)
   })
 
+  // A ready-to-print .3mf (a product nothing personalises) is a design file
+  // too, filed under its name exactly as a .scad is.
+  it('files a .3mf ready model under its own name, like a .scad', () => {
+    const plan = planDesignUploads([named('cct_gingerbread.3mf'), named('Candy Cane.3MF')], [])
+    expect(plan.ready.map(c => c.key)).toEqual(['cct_gingerbread', 'candy_cane'])
+  })
+
   // The endpoint treats a repeat key as a new VERSION of that template. Two
   // chosen files reducing to one key would therefore not be two designs: the
   // second would silently replace the first, and the table would show one row

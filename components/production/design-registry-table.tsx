@@ -19,7 +19,6 @@ import {
   TableHeaderCell,
   TableRow,
 } from '@/components/ui/table'
-import { Tag } from '@/components/ui/tag'
 import { isReadyModel, sitsInSection, type TemplateSection } from '@/lib/template-sections'
 import type { PartFile } from '@/lib/validators/part-files'
 import type { DesignTemplate } from '@/lib/validators/registry'
@@ -153,12 +152,7 @@ export function DesignRegistryTable({
                         made somebody track across the row to pair them. */}
                     <TableCell>
                       <div className="flex flex-col items-start gap-0.5">
-                        <span className="flex items-center gap-1.5">
-                          <span className={`text-sm ${FIGURE}`}>{template.key}</span>
-                          {isReadyModel(template) ? (
-                            <Tag tone="accent">.3mf · prints as it is</Tag>
-                          ) : null}
-                        </span>
+                        <span className={`text-sm ${FIGURE}`}>{template.key}</span>
                         <span className="text-subtle-foreground max-w-56 truncate text-xs">
                           {template.filename || 'built in'}
                         </span>

@@ -33,7 +33,8 @@
  * nobody can see it.
  */
 export function templateKeyFromFileName(fileName: string): string {
-  const withoutExtension = fileName.replace(/\.scad$/i, '')
+  // A .scad template or a .3mf ready model: the key is the name either way.
+  const withoutExtension = fileName.replace(/\.(scad|3mf)$/i, '')
   const key = withoutExtension
     .toLowerCase()
     // Any run of anything else becomes one underscore, so spaces, brackets

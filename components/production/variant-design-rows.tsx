@@ -191,8 +191,6 @@ function VariantRow({
         <span className="text-muted-foreground text-sm">{variant.name}</span>
         {own === '' ? (
           <Tag tone="muted">Follows the product</Tag>
-        ) : isReadyModel(templates.find(t => t.key === own)) ? (
-          <Tag tone="accent">Prints the .3mf as it is</Tag>
         ) : (
           <Tag tone="accent">Its own file</Tag>
         )}

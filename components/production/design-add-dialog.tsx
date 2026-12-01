@@ -160,8 +160,9 @@ export function DesignAddDialog({ brand, existingKeys }: DesignAddDialogProps): 
         <DialogHeader>
           <DialogTitle>Add design files</DialogTitle>
           <DialogDescription>
-            OpenSCAD .scad files. Each is filed under its own name, which is the key variants link
-            to, and all of them under the section you choose. If a file uses a font Tensor does not
+            OpenSCAD .scad files, built for each order, or ready-to-print .3mf files for products
+            nothing personalises. Each is filed under its own name, which is the key variants link
+            to, and all of them under the section you choose. If a .scad uses a font Tensor does not
             have, add that font&apos;s .ttf or .otf file here too.
           </DialogDescription>
         </DialogHeader>
@@ -180,7 +181,7 @@ export function DesignAddDialog({ brand, existingKeys }: DesignAddDialogProps): 
                 ref={inputRef}
                 id="t-file"
                 type="file"
-                accept=".scad,.ttf,.otf"
+                accept=".scad,.3mf,.ttf,.otf"
                 multiple
                 className="hidden"
                 onChange={e => {
