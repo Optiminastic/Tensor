@@ -99,6 +99,10 @@ export const DesignTemplateSchema = z.object({
   notes: z.string().nullish(),
   created_at: z.string(),
   source: z.string(),
+  /** What the file is: 'scad', a template built for each order from what the
+   *  customer typed, or '3mf', a ready model sent to the printer as it is.
+   *  Nullish so an older backend reads as the .scad it always was. */
+  kind: z.enum(['scad', '3mf']).nullish(),
   /** Every product and role this file serves. Nullish so an older backend
    *  that does not send it renders the row rather than failing the page. */
   used_by: TemplateUseSchema.array().nullish(),

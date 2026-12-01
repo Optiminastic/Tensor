@@ -68,7 +68,7 @@ export function DesignFileUpload({
         ref={input}
         id={inputId}
         type="file"
-        accept=".scad"
+        accept=".scad,.3mf"
         className="sr-only"
         onChange={e => {
           const file = e.target.files?.[0]

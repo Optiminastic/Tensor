@@ -32,15 +32,19 @@ export async function uploadDesignTemplateAction(
 ): Promise<ActionResult<DesignTemplate>> {
   const file = form.get('file')
   if (!(file instanceof File) || file.size === 0) {
-    return { ok: false, error: 'Choose a .scad file to upload.' }
+    return { ok: false, error: 'Choose a .scad or .3mf file to upload.' }
   }
-  // Checked here as well as in the backend so the obvious mistake - sending the
-  // rendered model instead of the template that renders it - is caught without
-  // a round trip carrying a multi-megabyte STL.
-  if (!file.name.toLowerCase().endsWith('.scad')) {
+  // Two kinds of design file: a .scad template built for each order, or a
+  // .3mf ready model printed as it is (a product nothing personalises).
+  // Checked here as well as in the backend so a wrong file - an STL, a
+  // sliced plate's .gcode - is caught without a multi-megabyte round trip.
+  const name = file.name.toLowerCase()
+  if (!name.endsWith('.scad') && !name.endsWith('.3mf')) {
     return {
       ok: false,
-      error: 'A template is an OpenSCAD .scad file, not the model it renders.',
+      error:
+        'A design file is an OpenSCAD .scad template, or a ready-to-print .3mf for a product ' +
+        'nothing personalises.',
     }
   }
 

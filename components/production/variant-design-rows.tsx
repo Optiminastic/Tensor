@@ -13,8 +13,8 @@ import { useDesignTemplates } from '@/components/production/design-templates-con
 import { VariantFieldMapDialog } from '@/components/production/variant-field-map-dialog'
 import { Select } from '@/components/ui/select'
 import { Tag } from '@/components/ui/tag'
-import { templateLabel, templatesForSection } from '@/lib/template-sections'
-import type { RegistryVariant } from '@/lib/validators/registry'
+import { isReadyModel, templateLabel, templatesForSection } from '@/lib/template-sections'
+import type { DesignTemplate, RegistryVariant } from '@/lib/validators/registry'
 
 interface VariantDesignRowsProps {
   brand: string
@@ -95,6 +95,19 @@ export function VariantDesignRows({
   )
 }
 
+/**
+ * Whether a SKU prints a ready model (.3mf) as it is for this part, rather
+ * than a template built for each order.
+ */
+export function printsReadyModel(
+  variant: RegistryVariant,
+  role: string,
+  templates: DesignTemplate[],
+): boolean {
+  const key = variant.design?.role === role ? (variant.design.template_key ?? '') : ''
+  return key !== '' && isReadyModel(templates.find(t => t.key === key))
+}
+
 interface VariantRowProps {
   brand: string
   productCode: string
@@ -128,6 +141,9 @@ function VariantRow({
   // the active row for this role, which the backend resolves per variant.
   const own = variant.design?.role === role ? (variant.design.template_key ?? '') : ''
   const [printing, setPrinting] = useState(own)
+  // A ready model (.3mf) prints as it is: nothing is built for an order, so
+  // there is no customer preview to choose and no field to map.
+  const readyModel = isReadyModel(templates.find(t => t.key === printing))
   const [preview, setPreview] = useState(previewKey)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -175,6 +191,8 @@ function VariantRow({
         <span className="text-muted-foreground text-sm">{variant.name}</span>
         {own === '' ? (
           <Tag tone="muted">Follows the product</Tag>
+        ) : isReadyModel(templates.find(t => t.key === own)) ? (
+          <Tag tone="accent">Prints the .3mf as it is</Tag>
         ) : (
           <Tag tone="accent">Its own file</Tag>
         )}
@@ -207,39 +225,43 @@ function VariantRow({
           onUploaded={key => choosePrinting(key)}
         />
 
-        {/* The file the customer approves, which is not the file that prints.
+        {readyModel ? null : (
+          <>
+            {/* The file the customer approves, which is not the file that prints.
             Cleared back to none is a real state: the link then shows the
             model that will be made. */}
-        <label className="flex min-w-56 flex-1 flex-col gap-1">
-          <span className="text-muted-foreground text-xs">Customer sees</span>
-          <Select
-            value={preview}
-            disabled={busy}
-            onChange={e => void choosePreview(e.target.value)}
-          >
-            <option value="">The model that prints</option>
-            {templatesForSection(templates, 'preview', preview).map(t => (
-              <option key={t.key} value={t.key}>
-                {templateLabel(t)}
-              </option>
-            ))}
-          </Select>
-        </label>
+            <label className="flex min-w-56 flex-1 flex-col gap-1">
+              <span className="text-muted-foreground text-xs">Customer sees</span>
+              <Select
+                value={preview}
+                disabled={busy}
+                onChange={e => void choosePreview(e.target.value)}
+              >
+                <option value="">The model that prints</option>
+                {templatesForSection(templates, 'preview', preview).map(t => (
+                  <option key={t.key} value={t.key}>
+                    {templateLabel(t)}
+                  </option>
+                ))}
+              </Select>
+            </label>
 
-        <DesignFileUpload
-          brand={brand}
-          uploadKey={slotKey('_preview')}
-          onUploaded={key => choosePreview(key)}
-        />
+            <DesignFileUpload
+              brand={brand}
+              uploadKey={slotKey('_preview')}
+              onUploaded={key => choosePreview(key)}
+            />
 
-        <VariantFieldMapDialog
-          brand={brand}
-          productCode={productCode}
-          role={role}
-          variant={variant}
-          templateKey={printing === '' ? productTemplate : printing}
-          onChanged={onChanged}
-        />
+            <VariantFieldMapDialog
+              brand={brand}
+              productCode={productCode}
+              role={role}
+              variant={variant}
+              templateKey={printing === '' ? productTemplate : printing}
+              onChanged={onChanged}
+            />
+          </>
+        )}
       </div>
 
       {error ? (

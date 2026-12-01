@@ -74,7 +74,7 @@ export function TemplateUploadButton({
       <input
         ref={inputRef}
         type="file"
-        accept=".scad"
+        accept=".scad,.3mf"
         className="hidden"
         onChange={event => void upload(event)}
       />

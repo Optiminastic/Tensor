@@ -19,7 +19,8 @@ import {
   TableHeaderCell,
   TableRow,
 } from '@/components/ui/table'
-import { sitsInSection, type TemplateSection } from '@/lib/template-sections'
+import { Tag } from '@/components/ui/tag'
+import { isReadyModel, sitsInSection, type TemplateSection } from '@/lib/template-sections'
 import type { PartFile } from '@/lib/validators/part-files'
 import type { DesignTemplate } from '@/lib/validators/registry'
 
@@ -152,7 +153,12 @@ export function DesignRegistryTable({
                         made somebody track across the row to pair them. */}
                     <TableCell>
                       <div className="flex flex-col items-start gap-0.5">
-                        <span className={`text-sm ${FIGURE}`}>{template.key}</span>
+                        <span className="flex items-center gap-1.5">
+                          <span className={`text-sm ${FIGURE}`}>{template.key}</span>
+                          {isReadyModel(template) ? (
+                            <Tag tone="accent">.3mf · prints as it is</Tag>
+                          ) : null}
+                        </span>
                         <span className="text-subtle-foreground max-w-56 truncate text-xs">
                           {template.filename || 'built in'}
                         </span>
@@ -170,7 +176,11 @@ export function DesignRegistryTable({
                         somebody sets once about a file, and neither is about
                         any one product. */}
                     <TableCell>
-                      <TemplateSelfColourToggle brand={brand} template={template} />
+                      {/* Only a template is built, so only a template has
+                          colours to declare; a .3mf's are in the file. */}
+                      {isReadyModel(template) ? null : (
+                        <TemplateSelfColourToggle brand={brand} template={template} />
+                      )}
                     </TableCell>
                     <TableCell className="text-muted-foreground max-w-56 text-sm text-balance">
                       {usedFor(template) || '—'}

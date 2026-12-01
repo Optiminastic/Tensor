@@ -52,8 +52,12 @@ export function templatesForSection(
   chosen?: string,
 ): DesignTemplate[] {
   const picked = (chosen ?? '').trim().toLowerCase()
+  // A ready model is never a preview: the customer's picture is built from a
+  // template, and a .3mf is not built at all.
   const inSection = templates.filter(
-    t => sitsInSection(t, section) || t.key.toLowerCase() === picked,
+    t =>
+      (sitsInSection(t, section) || t.key.toLowerCase() === picked) &&
+      !(section === 'preview' && isReadyModel(t)),
   )
   const role = section === 'preview' ? 'preview' : 'body'
   return [
@@ -62,8 +66,17 @@ export function templatesForSection(
   ]
 }
 
-/** How a file reads in a picker: its key, and where the renderer reads it from. */
+/** How a file reads in a picker: its key, version and what kind of file it is. */
 export function templateLabel(template: DesignTemplate): string {
   const source = template.source === 'uploaded' ? `v${template.version}` : 'built in'
-  return `${template.key} · ${source}${template.self_coloured ? ' · own colours' : ''}`
+  const own = template.self_coloured ? ' · own colours' : ''
+  return `${template.key} · ${source}${own} (${isReadyModel(template) ? '.3mf' : '.scad'})`
+}
+
+/**
+ * Whether a registry design file is a ready model: a .3mf sent to the printer
+ * as it is, with nothing built, mapped or coloured for an order.
+ */
+export function isReadyModel(template: DesignTemplate | undefined): boolean {
+  return template?.kind === '3mf'
 }
