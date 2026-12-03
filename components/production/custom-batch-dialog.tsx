@@ -118,6 +118,16 @@ export function CustomBatchDialog({ brand }: CustomBatchDialogProps): JSX.Elemen
     setChosen(prev => (prev.some(j => j.job_id === job.job_id) ? prev : [...prev, job]))
   }
 
+  // A whole order at once. Taken one by one in order, with the same rules as a
+  // single pick: the first job fixes the bed's colour when nothing is chosen
+  // yet, and a job that does not fit - another colour, no room, not ready -
+  // stays off, with the reason still showing on its own row.
+  function pickOrder(list: BatchableJob[]): void {
+    setError('')
+    setQuery('')
+    setChosen(prev => addFitting(prev, list, unitsPerBed))
+  }
+
   function drop(jobID: string): void {
     setError('')
     setChosen(prev => prev.filter(job => job.job_id !== jobID))
@@ -150,7 +160,7 @@ export function CustomBatchDialog({ brand }: CustomBatchDialogProps): JSX.Elemen
           <DialogDescription>
             {bed.key
               ? `A ${bed.colour || 'single'} bed — ${placesUsed} of ${unitsPerBed} places used. Only jobs that can share this plate are suggested.`
-              : `Search any job by its number. A plate holds ${unitsPerBed} and prints one colour, so the first job decides what else can go on it.`}
+              : `Type any order or job number - waiting, printed or shipped. A plate holds ${unitsPerBed} and prints one colour, so the first job decides what else can go on it.`}
           </DialogDescription>
         </DialogHeader>
 
@@ -165,6 +175,7 @@ export function CustomBatchDialog({ brand }: CustomBatchDialogProps): JSX.Elemen
           loading={loading}
           onQueryChange={setQuery}
           onPick={pick}
+          onPickOrder={pickOrder}
         />
 
         {error ? (
@@ -274,4 +285,32 @@ function summarise({ chosen, placesUsed, unitsPerBed, minUnits }: SummaryInput):
     )
   }
   return parts.join(' — ')
+}
+
+/**
+ * The bed with as many of these jobs added as fit, in the order given.
+ *
+ * The rules mirror the search's own blockedFor, so "Add the whole order" never
+ * puts on the bed a job its row would refuse: ready to print, the bed's colour
+ * (the first job's, when the bed is empty), and room left on the plate.
+ */
+function addFitting(
+  bed: BatchableJob[],
+  jobs: BatchableJob[],
+  unitsPerBed: number,
+): BatchableJob[] {
+  const next = [...bed]
+  let used = next.reduce((n, job) => n + job.units, 0)
+  for (const job of jobs) {
+    const key = next[0]?.compatibility_key ?? job.compatibility_key
+    const fits =
+      job.available &&
+      job.compatibility_key === key &&
+      used + job.units <= unitsPerBed &&
+      !next.some(j => j.job_id === job.job_id)
+    if (!fits) continue
+    next.push(job)
+    used += job.units
+  }
+  return next
 }

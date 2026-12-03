@@ -31,6 +31,8 @@ interface BatchableJobSearchProps {
   loading: boolean
   onQueryChange: (query: string) => void
   onPick: (job: BatchableJob) => void
+  /** Every job of one order at once, for "Add the whole order". */
+  onPickOrder: (jobs: BatchableJob[]) => void
 }
 
 /**
@@ -59,8 +61,10 @@ export function BatchableJobSearch({
   loading,
   onQueryChange,
   onPick,
+  onPickOrder,
 }: BatchableJobSearchProps): JSX.Element {
   const offered = jobs.filter(job => !chosen.includes(job.job_id))
+  const orders = ordersMatching(offered, query)
 
   return (
     <div className="flex flex-col gap-2">
@@ -69,7 +73,7 @@ export function BatchableJobSearch({
         <Input
           value={query}
           onChange={e => onQueryChange(e.target.value)}
-          placeholder="Search any job number, order or product"
+          placeholder="Type any order number, job number or product"
           aria-label="Search jobs to add to this bed"
           className="pl-8"
         />
@@ -84,6 +88,9 @@ export function BatchableJobSearch({
         </p>
       ) : (
         <ul className="border-border max-h-72 overflow-y-auto rounded-md border">
+          {orders.map(order => (
+            <OrderRow key={order.number} order={order} bed={bed} onPickOrder={onPickOrder} />
+          ))}
           {offered.map(job => (
             <JobRow key={job.job_id} job={job} blocked={blockedFor(job, bed)} onPick={onPick} />
           ))}
@@ -175,4 +182,72 @@ function blockedFor(job: BatchableJob, bed: BedSoFar): string | null {
     return `no room — ${bed.placesUsed} of ${bed.unitsPerBed} places used`
   }
   return null
+}
+
+/** One order's jobs among the search results. */
+interface OrderMatch {
+  number: string
+  jobs: BatchableJob[]
+}
+
+/**
+ * The orders whose NUMBER the search names, each with its jobs in the results.
+ *
+ * Only when the term is in the order number - a product name or job number
+ * search is about one plank, and offering a whole order there would be noise.
+ * Fulfilled orders included: the backend searches every job, and a shipped
+ * order missing a plank is one of the reasons somebody types a number here.
+ */
+function ordersMatching(jobs: BatchableJob[], query: string): OrderMatch[] {
+  const term = query.trim().toLowerCase()
+  if (term === '') return []
+  const byOrder = new Map<string, BatchableJob[]>()
+  for (const job of jobs) {
+    if (job.order_number === '' || !job.order_number.toLowerCase().includes(term)) continue
+    byOrder.set(job.order_number, [...(byOrder.get(job.order_number) ?? []), job])
+  }
+  return [...byOrder].map(([number, list]) => ({ number, jobs: list }))
+}
+
+interface OrderRowProps {
+  order: OrderMatch
+  bed: BedSoFar
+  onPickOrder: (jobs: BatchableJob[]) => void
+}
+
+/**
+ * "Add the whole order": every job of it that can go on this bed, in one click.
+ *
+ * The same rules as picking them one by one - a job with no model, on hold or
+ * in another colour still stays off - so the row says how many will actually
+ * join, and is disabled when none can.
+ */
+function OrderRow({ order, bed, onPickOrder }: OrderRowProps): JSX.Element {
+  const joining = order.jobs.filter(job => blockedFor(job, bed) === null).length
+  const total = order.jobs.length
+  return (
+    <li className="border-border bg-surface-muted border-b">
+      <button
+        type="button"
+        disabled={joining === 0}
+        onClick={() => onPickOrder(order.jobs)}
+        className={`flex w-full items-center gap-3 p-2 text-left text-sm ${
+          joining === 0 ? 'opacity-50' : 'hover:bg-surface cursor-pointer'
+        }`}
+      >
+        <span className="font-medium">Add the whole order</span>
+        <span className="font-mono text-xs tabular-nums">#{order.number}</span>
+        <span className="text-muted-foreground min-w-0 flex-1 truncate text-xs">
+          {total} {total === 1 ? 'job' : 'jobs'}
+        </span>
+        <span className="w-56 shrink-0 text-right text-xs">
+          {joining === total
+            ? 'all can join this bed'
+            : joining === 0
+              ? 'none can join this bed'
+              : `${joining} of ${total} can join; the rest show why below`}
+        </span>
+      </button>
+    </li>
+  )
 }
