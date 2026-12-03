@@ -14,8 +14,8 @@ import { FieldMapEditor } from '@/components/production/field-map-editor'
 import { TemplateUploadButton } from '@/components/production/template-upload-button'
 import { printsReadyModel, VariantDesignRows } from '@/components/production/variant-design-rows'
 import { Button } from '@/components/ui/button'
-import { Select } from '@/components/ui/select'
-import { isReadyModel } from '@/lib/template-sections'
+import { SearchSelect } from '@/components/ui/search-select'
+import { isReadyModel, templateOption } from '@/lib/template-sections'
 import type { DesignTemplate, ProductPart, RegistryProductDetail } from '@/lib/validators/registry'
 
 interface DesignPartEditorProps {
@@ -282,23 +282,26 @@ function TemplateSection({
       ) : null}
 
       <div className="flex flex-wrap items-end gap-2">
-        <label className="flex min-w-56 flex-1 flex-col gap-1">
+        <label className="flex w-full shrink-0 flex-col gap-1 sm:w-80">
           <span className="text-muted-foreground text-xs">Prints from</span>
-          <Select value={choice} onChange={e => setChoice(e.target.value)} disabled={pending}>
-            {/* A REAL CHOICE, not a placeholder. Returning a product to
-                "nothing prints this" is what frees a design file to be
-                removed, and it is the state every freshly imported product is
-                already in. */}
-            <option value="">
-              {fields.template_key === '' ? 'Choose a template…' : 'Nothing prints this'}
-            </option>
-            {templates.map(t => (
-              <option key={t.key} value={t.key}>
-                {t.key}
-                {t.source === 'uploaded' ? ` · v${t.version}` : ' · built in'}
-              </option>
-            ))}
-          </Select>
+          {/* A REAL CHOICE, not a placeholder. Returning a product to
+              "nothing prints this" is what frees a design file to be
+              removed, and it is the state every freshly imported product is
+              already in. */}
+          <SearchSelect
+            value={choice}
+            onChange={setChoice}
+            disabled={pending}
+            monoLabels
+            searchPlaceholder="Search design files…"
+            options={[
+              {
+                value: '',
+                label: fields.template_key === '' ? 'Choose a template…' : 'Nothing prints this',
+              },
+              ...templates.map(templateOption),
+            ]}
+          />
         </label>
         <Button
           size="sm"

@@ -11,9 +11,9 @@ import { assignVariantDesign } from '@/app/dashboard/[brand]/production/registry
 import { DesignFileUpload } from '@/components/production/design-file-upload'
 import { useDesignTemplates } from '@/components/production/design-templates-context'
 import { VariantFieldMapDialog } from '@/components/production/variant-field-map-dialog'
-import { Select } from '@/components/ui/select'
+import { SearchSelect } from '@/components/ui/search-select'
 import { Tag } from '@/components/ui/tag'
-import { isReadyModel, templateLabel, templatesForSection } from '@/lib/template-sections'
+import { isReadyModel, templateOption, templatesForSection } from '@/lib/template-sections'
 import type { DesignTemplate, RegistryVariant } from '@/lib/validators/registry'
 
 interface VariantDesignRowsProps {
@@ -197,24 +197,25 @@ function VariantRow({
       </div>
 
       <div className="flex flex-wrap items-end gap-2">
-        <label className="flex min-w-56 flex-1 flex-col gap-1">
+        <label className="flex w-full shrink-0 flex-col gap-1 sm:w-80">
           <span className="text-muted-foreground text-xs">Prints from</span>
-          <Select
+          <SearchSelect
             value={printing}
             disabled={busy}
-            onChange={e => void choosePrinting(e.target.value)}
-          >
-            <option value="">
-              {productTemplate === ''
-                ? 'Nothing prints this'
-                : `Follow the product — ${productTemplate}`}
-            </option>
-            {templatesForSection(templates, 'print', printing).map(t => (
-              <option key={t.key} value={t.key}>
-                {templateLabel(t)}
-              </option>
-            ))}
-          </Select>
+            monoLabels
+            searchPlaceholder="Search design files…"
+            onChange={key => void choosePrinting(key)}
+            options={[
+              {
+                value: '',
+                label:
+                  productTemplate === ''
+                    ? 'Nothing prints this'
+                    : `Follow the product — ${productTemplate}`,
+              },
+              ...templatesForSection(templates, 'print', printing).map(templateOption),
+            ]}
+          />
         </label>
 
         <DesignFileUpload
@@ -228,20 +229,19 @@ function VariantRow({
             {/* The file the customer approves, which is not the file that prints.
             Cleared back to none is a real state: the link then shows the
             model that will be made. */}
-            <label className="flex min-w-56 flex-1 flex-col gap-1">
+            <label className="flex w-full shrink-0 flex-col gap-1 sm:w-80">
               <span className="text-muted-foreground text-xs">Customer sees</span>
-              <Select
+              <SearchSelect
                 value={preview}
                 disabled={busy}
-                onChange={e => void choosePreview(e.target.value)}
-              >
-                <option value="">The model that prints</option>
-                {templatesForSection(templates, 'preview', preview).map(t => (
-                  <option key={t.key} value={t.key}>
-                    {templateLabel(t)}
-                  </option>
-                ))}
-              </Select>
+                monoLabels
+                searchPlaceholder="Search design files…"
+                onChange={key => void choosePreview(key)}
+                options={[
+                  { value: '', label: 'The model that prints' },
+                  ...templatesForSection(templates, 'preview', preview).map(templateOption),
+                ]}
+              />
             </label>
 
             <DesignFileUpload

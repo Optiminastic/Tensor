@@ -20,7 +20,9 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
+import { SearchSelect } from '@/components/ui/search-select'
 import { Select } from '@/components/ui/select'
+import { templateOption } from '@/lib/template-sections'
 import type {
   ComponentPlate,
   ComponentSource,
@@ -226,19 +228,18 @@ export function ComponentSourceDialog({
                 <Label htmlFor="component-template" className="text-xs">
                   Or a design file from the registry
                 </Label>
-                <Select
+                <SearchSelect
                   id="component-template"
                   value={templateKey}
                   disabled={busy}
-                  onChange={e => setTemplateKey(e.target.value)}
-                >
-                  <option value="">{modelName !== '' ? 'Its own model' : 'None'}</option>
-                  {templates.map(t => (
-                    <option key={t.key} value={t.key}>
-                      {t.key}
-                    </option>
-                  ))}
-                </Select>
+                  onChange={setTemplateKey}
+                  monoLabels
+                  searchPlaceholder="Search design files…"
+                  options={[
+                    { value: '', label: modelName !== '' ? 'Its own model' : 'None' },
+                    ...templates.map(templateOption),
+                  ]}
+                />
               </div>
             </div>
           ) : null}

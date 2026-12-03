@@ -66,17 +66,25 @@ export function templatesForSection(
   ]
 }
 
-/** How a file reads in a picker: its key, version and what kind of file it is. */
-export function templateLabel(template: DesignTemplate): string {
-  const source = template.source === 'uploaded' ? `v${template.version}` : 'built in'
-  const own = template.self_coloured ? ' · own colours' : ''
-  return `${template.key} · ${source}${own} (${isReadyModel(template) ? '.3mf' : '.scad'})`
-}
-
 /**
  * Whether a registry design file is a ready model: a .3mf sent to the printer
  * as it is, with nothing built, mapped or coloured for an order.
  */
 export function isReadyModel(template: DesignTemplate | undefined): boolean {
   return template?.kind === '3mf'
+}
+
+/** A design file as a row of a searchable picker: its key, then what it is. */
+export function templateOption(template: DesignTemplate): {
+  value: string
+  label: string
+  detail: string
+} {
+  const source = template.source === 'uploaded' ? `v${template.version}` : 'built in'
+  const own = template.self_coloured ? ' · own colours' : ''
+  return {
+    value: template.key,
+    label: template.key,
+    detail: `${source}${own} · ${isReadyModel(template) ? '.3mf' : '.scad'}`,
+  }
 }

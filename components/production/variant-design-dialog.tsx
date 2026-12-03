@@ -15,7 +15,9 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { Field } from '@/components/ui/field'
+import { SearchSelect } from '@/components/ui/search-select'
 import { Select } from '@/components/ui/select'
+import { templateOption } from '@/lib/template-sections'
 import { DESIGN_ROLES, type DesignRole, type RegistryVariant } from '@/lib/validators/registry'
 
 interface VariantDesignDialogProps {
@@ -117,15 +119,15 @@ export function VariantDesignDialog({
             </p>
           ) : (
             <Field label="Design file" htmlFor="d-key" hint="From the Designs tab">
-              <Select id="d-key" value={key} onChange={e => setKey(e.target.value)}>
-                <option value={UNSET}>— choose a file —</option>
-                {templates.map(t => (
-                  <option key={t.key} value={t.key}>
-                    {t.key}
-                    {t.source === 'uploaded' ? ` · v${t.version}` : ' · built in'}
-                  </option>
-                ))}
-              </Select>
+              <SearchSelect
+                id="d-key"
+                value={key}
+                onChange={setKey}
+                monoLabels
+                placeholder="Choose a file…"
+                searchPlaceholder="Search design files…"
+                options={templates.map(templateOption)}
+              />
             </Field>
           )}
 
