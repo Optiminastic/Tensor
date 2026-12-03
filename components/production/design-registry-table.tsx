@@ -117,6 +117,11 @@ export function DesignRegistryTable({
 
   return (
     <div className="flex flex-col gap-4">
+      {/* At the top, not under the last section: with every section open the
+          list runs several screens, and adding a file is the tab's main job. */}
+      <div className="flex justify-end">
+        <DesignAddDialog brand={brand} existingKeys={keys} />
+      </div>
       {sections.map(section => (
         <RegistrySectionCard
           key={section.id}
@@ -240,10 +245,6 @@ export function DesignRegistryTable({
       >
         <PartFilesTable files={partFiles} />
       </RegistrySectionCard>
-
-      <div className="pt-1">
-        <DesignAddDialog brand={brand} existingKeys={keys} />
-      </div>
     </div>
   )
 }
