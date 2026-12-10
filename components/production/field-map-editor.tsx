@@ -217,6 +217,9 @@ export function FieldMapEditor({
                       the number out of that wording, and out of "NO HEART",
                       so an option the shop renames keeps working. */}
                   <option value="count">Count in words</option>
+                  {/* Text written in CAPITALS: "Rahul" prints as RAHUL, as
+                      the Dual Name Plank family always has. */}
+                  <option value="upper">Text in capitals</option>
                 </Select>
               </label>
 

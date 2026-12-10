@@ -26,7 +26,7 @@ export const FieldSuggestionSchema = z.object({
   /** The storefront's own wording for that key — what a reviewer recognises.
    *  The key is what matches. */
   property_label: z.string().optional().default(''),
-  value_type: z.enum(['string', 'number', 'count']),
+  value_type: z.enum(['string', 'number', 'count', 'upper']),
   optional: z.boolean().optional().default(false),
   fixed_value: z.string().optional().default(''),
   default_value: z.string().optional().default(''),

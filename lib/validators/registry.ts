@@ -289,7 +289,7 @@ export const FieldMapSchema = z.object({
    *  whenever the catalogue changes. Without it a heart option could only be
    *  mapped as a string — reaching OpenSCAD as side_hearts="1 RED HEART",
    *  which is not a number — or as a number, which refuses it outright. */
-  value_type: z.enum(['string', 'number', 'count']),
+  value_type: z.enum(['string', 'number', 'count', 'upper']),
   /** Which design file this row feeds. 'body' for a product printing one. */
   role: z.string(),
   /** Whether an order that does not answer it holds the job. False means the
@@ -343,7 +343,7 @@ export const FieldMapWriteSchema = z
      * reached.
      */
     default_value: z.string().trim().max(120).optional(),
-    value_type: z.enum(['string', 'number', 'count']),
+    value_type: z.enum(['string', 'number', 'count', 'upper']),
     /**
      * Absent means required, so the rule a product was configured under does not
      * change because a newer client stopped sending the flag.
