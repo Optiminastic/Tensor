@@ -97,6 +97,15 @@ export function isAllBrands(brand: string | null | undefined): boolean {
   return brand === ALL_BRANDS
 }
 
+// The brand the dashboard opens on: the workshop's main store. Used only when the
+// signed-in user can see it; otherwise the "All brands" view is the default.
+export const DEFAULT_BRAND = 'the-3d-printing-store-india'
+
+/** DEFAULT_BRAND when the user can access it, else the "All brands" view. */
+export function defaultBrandFor(brands: ReadonlyArray<{ slug: string }>): string {
+  return brands.some(brand => brand.slug === DEFAULT_BRAND) ? DEFAULT_BRAND : ALL_BRANDS
+}
+
 export const PRIMARY_SECTIONS: PrimarySection[] = [
   {
     label: 'Overview',

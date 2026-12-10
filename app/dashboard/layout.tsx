@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation'
 import type { JSX, ReactNode } from 'react'
 
 import type { BrandOption } from '@/components/dashboard/brand-switcher'
-import { ALL_BRANDS, isAllBrands } from '@/components/dashboard/nav-config'
+import { defaultBrandFor, isAllBrands } from '@/components/dashboard/nav-config'
 import { Sidebar } from '@/components/dashboard/sidebar'
 import { interTight } from '@/components/landing/landing-font'
 import { getSessionSafe } from '@/lib/auth'
@@ -41,12 +41,13 @@ export default async function DashboardLayout({
   }
 
   // The sidebar's active brand on workspace pages (Team/Settings) and the switcher
-  // default. Global "All brands" is the default; a remembered real brand wins.
+  // default. The brand being worked in (remembered) wins; otherwise the main store,
+  // or "All brands" for a user without access to it.
   const lastBrand = (await cookies()).get('last_brand')?.value ?? null
   const fallbackBrand =
     lastBrand && (isAllBrands(lastBrand) || brands.some(brand => brand.slug === lastBrand))
       ? lastBrand
-      : ALL_BRANDS
+      : defaultBrandFor(brands)
 
   const authz = await currentAuthz()
   const canManageBrands = can(authz, 'brand:manage')
