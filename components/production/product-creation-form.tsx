@@ -11,6 +11,7 @@ import {
   emptyCustomPhoto,
 } from '@/components/production/custom-photo-uploads'
 import { ManualSection } from '@/components/production/manual-section'
+import { PhotoSheetEditor } from '@/components/production/photo-sheet-editor'
 import { ProductCreationResult } from '@/components/production/product-creation-result'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -23,6 +24,7 @@ import {
   CREATABLE_PRODUCTS,
   MANUAL_PRODUCT,
   saveBlob,
+  type SheetAdjust,
   type SheetUpload,
 } from '@/lib/product-creation'
 import type { ManualField } from '@/lib/validators/manual-build'
@@ -42,6 +44,8 @@ type Built = {
   summary: PhotoSheetSummary | null
   /** Photos uploaded for the sheet, sent again with the download. */
   uploads: SheetUpload[]
+  /** The operator's photo edits, sent with every redraw and download. */
+  adjust: SheetAdjust
 }
 /** run remounts the result, so Submit again starts (or finds) the build again. */
 type BuildFirst = { product: string; order: string; run: number }
@@ -68,6 +72,7 @@ export function ProductCreationForm({ brand }: ProductCreationFormProps): JSX.El
   const [fields, setFields] = useState<ManualField[]>([])
   const [values, setValues] = useState<Record<string, string>>({})
   const [customOn, setCustomOn] = useState(false)
+  const [editing, setEditing] = useState(false)
   const [customRows, setCustomRows] = useState<CustomPhoto[]>(() => [emptyCustomPhoto()])
 
   // The preview is a blob URL; release it when it is replaced or the page goes.
@@ -138,6 +143,7 @@ export function ProductCreationForm({ brand }: ProductCreationFormProps): JSX.El
       filename: res.filename,
       summary: res.summary,
       uploads,
+      adjust: {},
     })
   }
 
@@ -149,6 +155,7 @@ export function ProductCreationForm({ brand }: ProductCreationFormProps): JSX.El
       order_number: built.order,
       format: builtProduct.download.format,
       uploads: built.uploads,
+      adjust: built.adjust,
     })
     setPending(null)
     if ('error' in res) {
@@ -156,6 +163,26 @@ export function ProductCreationForm({ brand }: ProductCreationFormProps): JSX.El
       return
     }
     saveBlob(res.blob, res.filename)
+  }
+
+  async function applyEdits(adjust: SheetAdjust): Promise<void> {
+    if (!built) return
+    setError(null)
+    setPending('preview')
+    const res = await buildProductFile(brand, built.product, {
+      order_number: built.order,
+      format: 'png',
+      uploads: built.uploads,
+      adjust,
+    })
+    setPending(null)
+    if ('error' in res) {
+      setError(res.error)
+      return
+    }
+    URL.revokeObjectURL(built.url)
+    setBuilt({ ...built, url: URL.createObjectURL(res.blob), summary: res.summary, adjust })
+    setEditing(false)
   }
 
   return (
@@ -301,6 +328,19 @@ export function ProductCreationForm({ brand }: ProductCreationFormProps): JSX.El
           summary={built.summary}
           downloading={pending === 'download'}
           onDownload={() => void download()}
+          onEdit={built.product === 'custom-photo' ? () => setEditing(true) : undefined}
+        />
+      ) : null}
+
+      {editing && built ? (
+        <PhotoSheetEditor
+          brand={brand}
+          request={{ order_number: built.order, uploads: built.uploads }}
+          previewUrl={built.url}
+          adjust={built.adjust}
+          applying={pending === 'preview'}
+          onApply={adjust => void applyEdits(adjust)}
+          onClose={() => setEditing(false)}
         />
       ) : null}
 

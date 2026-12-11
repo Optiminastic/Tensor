@@ -1,6 +1,6 @@
 'use client'
 
-import { Box, Download, FileText } from 'lucide-react'
+import { Box, Download, FileText, Move } from 'lucide-react'
 import type { JSX } from 'react'
 
 import { BackgroundBuildButton } from '@/components/production/background-build-button'
@@ -20,6 +20,8 @@ interface ProductCreationResultProps {
   summary?: PhotoSheetSummary | null
   downloading: boolean
   onDownload: () => void
+  /** Custom photo sheets only: opens the photo editor. */
+  onEdit?: () => void
 }
 
 /** The built preview, with the PNG and the print file to download. */
@@ -32,6 +34,7 @@ export function ProductCreationResult({
   summary,
   downloading,
   onDownload,
+  onEdit,
 }: ProductCreationResultProps): JSX.Element {
   const Icon = product.download.format === '3mf' ? Box : FileText
   return (
@@ -42,6 +45,11 @@ export function ProductCreationResult({
           {product.check}
         </p>
         <div className="flex gap-2">
+          {onEdit ? (
+            <Button type="button" variant="secondary" onClick={onEdit}>
+              <Move className="size-4" aria-hidden /> Edit
+            </Button>
+          ) : null}
           <a href={previewUrl} download={previewName} className="contents">
             <Button type="button" variant="secondary">
               <Download className="size-4" aria-hidden /> Download PNG

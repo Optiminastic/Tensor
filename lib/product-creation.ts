@@ -224,6 +224,19 @@ export type BuildResult =
 /** A photo uploaded for a photo sheet, and the orders it is for. */
 export type SheetUpload = { blob: Blob; orders: string }
 
+/** How the operator moved each photo in its box, by the photo's key. */
+export type SheetAdjust = Record<string, { x: number; y: number; zoom: number }>
+
+/** One request for a product file; uploads, adjust and key are photo sheets'. */
+export type SheetRequestBody = {
+  order_number: string
+  format: string
+  uploads?: SheetUpload[]
+  adjust?: SheetAdjust
+  /** The photo to draw alone, for format "tile". */
+  key?: string
+}
+
 /**
  * Asks the backend for one file of one product for one order. Uploaded photos,
  * when given, go as a multipart form: image_i with its orders in orders_i.
@@ -231,7 +244,7 @@ export type SheetUpload = { blob: Blob; orders: string }
 export async function buildProductFile(
   brand: string,
   product: string,
-  body: { order_number: string; format: string; uploads?: SheetUpload[] },
+  body: SheetRequestBody,
 ): Promise<BuildResult> {
   const res = await fetch(
     `/api/product-creation/${encodeURIComponent(brand)}/${encodeURIComponent(product)}`,
@@ -270,11 +283,8 @@ export function productBuildPartUrl(brand: string, id: string, part: string): st
   return `/api/product-creation/${encodeURIComponent(brand)}/builds/${encodeURIComponent(id)}/parts/${encodeURIComponent(part)}`
 }
 
-function requestBody(body: {
-  order_number: string
-  format: string
-  uploads?: SheetUpload[]
-}): RequestInit {
+/** The request as JSON, or as a multipart form when photos are uploaded. */
+export function requestBody(body: SheetRequestBody): RequestInit {
   const { uploads, ...rest } = body
   if (!uploads || uploads.length === 0) {
     return { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(rest) }
@@ -282,6 +292,8 @@ function requestBody(body: {
   const form = new FormData()
   form.set('order_numbers', rest.order_number)
   form.set('format', rest.format)
+  if (rest.adjust) form.set('adjust', JSON.stringify(rest.adjust))
+  if (rest.key) form.set('key', rest.key)
   uploads.forEach((u, i) => {
     form.set(`image_${i}`, u.blob, `upload-${i + 1}.jpg`)
     form.set(`orders_${i}`, u.orders)

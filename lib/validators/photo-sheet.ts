@@ -26,3 +26,27 @@ export function parsePhotoSheetSummary(header: string | null): PhotoSheetSummary
     return null
   }
 }
+
+/** Where one photo's box lands on the preview picture, in its pixels. */
+export const SheetBoxSchema = z.object({
+  key: z.string(),
+  label: z.string(),
+  sheet: z.number(),
+  left: z.number(),
+  top: z.number(),
+  width: z.number(),
+  height: z.number(),
+  rotated: z.boolean(),
+  circle: z.boolean(),
+})
+
+export type SheetBox = z.infer<typeof SheetBoxSchema>
+
+/** The preview picture's size and every photo box on it. */
+export const SheetLayoutSchema = z.object({
+  width: z.number(),
+  height: z.number(),
+  boxes: z.array(SheetBoxSchema),
+})
+
+export type SheetLayout = z.infer<typeof SheetLayoutSchema>
