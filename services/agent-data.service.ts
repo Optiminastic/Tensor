@@ -11,6 +11,15 @@ export interface AgentData {
   errors: { calls: string | null; messages: string | null }
 }
 
+/**
+ * How far back to read, past the backend's defaults (calls: 30 days;
+ * messages: the latest 200). Left out, the defaults.
+ */
+export interface AgentDataReach {
+  days?: number
+  rows?: number
+}
+
 export const NO_AGENT_DATA: AgentData = {
   calls: [],
   messages: [],
@@ -26,10 +35,14 @@ export const NO_AGENT_DATA: AgentData = {
  * messages, which need no upstream at all, and the template - a footnote for
  * old messages - is never a reason for anything to fail.
  */
-export async function loadAgentData(token: string, brand: string): Promise<AgentData> {
+export async function loadAgentData(
+  token: string,
+  brand: string,
+  reach?: AgentDataReach,
+): Promise<AgentData> {
   const [calls, messages, template] = await Promise.allSettled([
-    listCallLogs(token, brand),
-    listMessageLogs(token, brand),
+    listCallLogs(token, brand, reach?.days),
+    listMessageLogs(token, brand, reach?.rows),
     getMessageTemplate(token, brand),
   ])
   return {

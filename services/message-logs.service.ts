@@ -31,9 +31,17 @@ const TIMEOUT_MS = 20_000
 
 export class MessageLogsServiceError extends Error {}
 
-/** Every win-back message for this brand, newest first. */
-export async function listMessageLogs(token: string, brand: string): Promise<MessageLog[]> {
-  const path = `/brands/${encodeURIComponent(brand)}/message-logs`
+/**
+ * Every win-back message for this brand, newest first. rows widens the
+ * backend's default of the latest 200 (it allows up to 1000).
+ */
+export async function listMessageLogs(
+  token: string,
+  brand: string,
+  rows?: number,
+): Promise<MessageLog[]> {
+  const query = rows ? `?rows=${rows}` : ''
+  const path = `/brands/${encodeURIComponent(brand)}/message-logs${query}`
 
   let response: Response
   try {

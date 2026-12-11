@@ -40,3 +40,26 @@ export function periodToSearch(period: PeriodValue): string {
   }
   return params.toString()
 }
+
+/** The backend keeps abandoned checkouts this far back, and no further. */
+export const MAX_ABANDONED_DAYS = 180
+const DAY_MS = 86_400_000
+
+/** "The last n days, up to now" as a custom period: the page's default. */
+export function lastDaysPeriod(days: number, now: Date): PeriodValue {
+  const from = new Date(now.getTime() - (days - 1) * DAY_MS)
+  return { unit: 'custom', anchor: '', from: from.toISOString().slice(0, 10) }
+}
+
+/**
+ * How many days of checkouts to ask the backend for so a period is covered:
+ * back to the period's first day, capped at what the backend keeps. clipped
+ * says the period reaches past that, so the page can say so.
+ */
+export function windowDaysFor(from: Date, now: Date): { days: number; clipped: boolean } {
+  const needed = Math.ceil((now.getTime() - from.getTime()) / DAY_MS) + 1
+  if (!Number.isFinite(needed) || needed > MAX_ABANDONED_DAYS) {
+    return { days: MAX_ABANDONED_DAYS, clipped: true }
+  }
+  return { days: Math.max(1, needed), clipped: false }
+}

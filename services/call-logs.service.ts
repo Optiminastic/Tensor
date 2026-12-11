@@ -46,9 +46,15 @@ async function call<T>(path: string, token: string, parse: (data: unknown) => T)
 }
 
 /** Every call the agent has made for this brand, newest first. */
-export async function listCallLogs(token: string, brand: string): Promise<CallLog[]> {
+/** days widens the backend's default window of 30 (it allows up to 180). */
+export async function listCallLogs(
+  token: string,
+  brand: string,
+  days?: number,
+): Promise<CallLog[]> {
+  const query = days ? `?days=${days}` : ''
   return call(
-    `/brands/${encodeURIComponent(brand)}/call-logs`,
+    `/brands/${encodeURIComponent(brand)}/call-logs${query}`,
     token,
     data => CallLogsResponseSchema.parse(data).items,
   )
