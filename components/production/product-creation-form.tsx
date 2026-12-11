@@ -18,6 +18,7 @@ import { Card } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { useManualProducts } from '@/hooks/use-manual-products'
+import { useOrderProducts } from '@/hooks/use-order-products'
 import { MAX_UPLOAD_TOTAL_BYTES } from '@/lib/photo-upload'
 import {
   buildProductFile,
@@ -27,6 +28,7 @@ import {
   type SheetAdjust,
   type SheetUpload,
 } from '@/lib/product-creation'
+import { optionBuildRequest } from '@/lib/registry-order-products'
 import type { ManualField } from '@/lib/validators/manual-build'
 import type { PhotoSheetSummary } from '@/lib/validators/photo-sheet'
 
@@ -78,9 +80,10 @@ export function ProductCreationForm({ brand }: ProductCreationFormProps): JSX.El
   // The preview is a blob URL; release it when it is replaced or the page goes.
   useEffect(() => () => (built ? URL.revokeObjectURL(built.url) : undefined), [built])
 
-  const chosen = CREATABLE_PRODUCTS.find(p => p.value === product) ?? CREATABLE_PRODUCTS[0]
+  const options = useOrderProducts(brand)
+  const chosen = (options.find(o => o.key === product) ?? options[0])?.product
   const builtProduct = CREATABLE_PRODUCTS.find(p => p.value === built?.product)
-  const buildFirstProduct = CREATABLE_PRODUCTS.find(p => p.value === buildFirst?.product)
+  const buildFirstOption = options.find(o => o.key === buildFirst?.product)
   const customActive = !manual.enabled && Boolean(chosen?.multiOrder) && customOn
   const hasOrders =
     orderNumber.trim() !== '' || (customActive && customRows.some(r => r.orders.trim() !== ''))
@@ -229,9 +232,9 @@ export function ProductCreationForm({ brand }: ProductCreationFormProps): JSX.El
                 triggerClassName={TRIGGER}
                 popoverClassName="w-(--trigger-width)"
               >
-                {CREATABLE_PRODUCTS.map(p => (
-                  <SelectItem key={p.value} id={p.value}>
-                    {p.label}
+                {options.map(o => (
+                  <SelectItem key={o.key} id={o.key}>
+                    {o.product.label}
                   </SelectItem>
                 ))}
               </Select>
@@ -355,12 +358,13 @@ export function ProductCreationForm({ brand }: ProductCreationFormProps): JSX.El
         />
       ) : null}
 
-      {buildFirst && buildFirstProduct ? (
+      {buildFirst && buildFirstOption ? (
         <BuildFirstResult
           key={buildFirst.run}
           brand={brand}
-          product={buildFirstProduct}
+          product={buildFirstOption.product}
           order={buildFirst.order}
+          request={optionBuildRequest(buildFirstOption, buildFirst.order)}
         />
       ) : null}
     </div>
