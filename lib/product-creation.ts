@@ -221,15 +221,21 @@ export type BuildResult =
   | { blob: Blob; filename: string; summary: PhotoSheetSummary | null }
   | { error: string }
 
-/** Asks the backend for one file of one product for one order. */
+/** A photo uploaded for a photo sheet, and the orders it is for. */
+export type SheetUpload = { blob: Blob; orders: string }
+
+/**
+ * Asks the backend for one file of one product for one order. Uploaded photos,
+ * when given, go as a multipart form: image_i with its orders in orders_i.
+ */
 export async function buildProductFile(
   brand: string,
   product: string,
-  body: { order_number: string; format: string },
+  body: { order_number: string; format: string; uploads?: SheetUpload[] },
 ): Promise<BuildResult> {
   const res = await fetch(
     `/api/product-creation/${encodeURIComponent(brand)}/${encodeURIComponent(product)}`,
-    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) },
+    { method: 'POST', ...requestBody(body) },
   )
   if (!res.ok) {
     const payload = (await res.json().catch(() => ({}))) as { detail?: string }
@@ -262,4 +268,23 @@ export function productBuildPreviewUrl(brand: string, id: string): string {
 /** Where one file of a multi-file build downloads from. */
 export function productBuildPartUrl(brand: string, id: string, part: string): string {
   return `/api/product-creation/${encodeURIComponent(brand)}/builds/${encodeURIComponent(id)}/parts/${encodeURIComponent(part)}`
+}
+
+function requestBody(body: {
+  order_number: string
+  format: string
+  uploads?: SheetUpload[]
+}): RequestInit {
+  const { uploads, ...rest } = body
+  if (!uploads || uploads.length === 0) {
+    return { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(rest) }
+  }
+  const form = new FormData()
+  form.set('order_numbers', rest.order_number)
+  form.set('format', rest.format)
+  uploads.forEach((u, i) => {
+    form.set(`image_${i}`, u.blob, `upload-${i + 1}.jpg`)
+    form.set(`orders_${i}`, u.orders)
+  })
+  return { body: form }
 }

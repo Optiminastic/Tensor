@@ -38,7 +38,7 @@ export async function POST(
       { status: 401 },
     )
   }
-  const body: unknown = await request.json().catch(() => ({}))
+  const forwarded = await forwardBody(request, product)
 
   let upstream: Response
   try {
@@ -46,8 +46,8 @@ export async function POST(
       `${env.TENSOR_CORE_URL}/brands/${encodeURIComponent(brand)}/product-creation/${product}`,
       {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
+        headers: { Authorization: `Bearer ${token}`, ...forwarded.headers },
+        body: forwarded.body,
         cache: 'no-store',
         // Photos are downloaded and a 300 dpi page or a 900k-triangle model built.
         signal: AbortSignal.timeout(timeoutFor(product)),
@@ -58,6 +58,22 @@ export async function POST(
   }
 
   return relay(upstream)
+}
+
+/**
+ * The request as Tensor-Core takes it: JSON, or for custom photo sheets with
+ * uploaded photos the multipart form as sent (fetch sets its boundary).
+ */
+async function forwardBody(
+  request: NextRequest,
+  product: string,
+): Promise<{ headers: Record<string, string>; body: BodyInit }> {
+  const multipart = (request.headers.get('content-type') ?? '').startsWith('multipart/')
+  if (multipart && product === 'custom-photo') {
+    return { headers: {}, body: await request.formData() }
+  }
+  const body: unknown = await request.json().catch(() => ({}))
+  return { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
 }
 
 /** Passes the built file through, or the backend's refusal as it was worded. */

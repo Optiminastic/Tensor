@@ -5,6 +5,11 @@ import { useEffect, useState, type FormEvent, type JSX } from 'react'
 
 import { Select, SelectItem } from '@/components/base/select/select'
 import { BuildFirstResult } from '@/components/production/build-first-result'
+import {
+  type CustomPhoto,
+  CustomPhotoUploads,
+  emptyCustomPhoto,
+} from '@/components/production/custom-photo-uploads'
 import { ManualSection } from '@/components/production/manual-section'
 import { ProductCreationResult } from '@/components/production/product-creation-result'
 import { Button } from '@/components/ui/button'
@@ -12,11 +17,13 @@ import { Card } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { useManualProducts } from '@/hooks/use-manual-products'
+import { MAX_UPLOAD_TOTAL_BYTES } from '@/lib/photo-upload'
 import {
   buildProductFile,
   CREATABLE_PRODUCTS,
   MANUAL_PRODUCT,
   saveBlob,
+  type SheetUpload,
 } from '@/lib/product-creation'
 import type { ManualField } from '@/lib/validators/manual-build'
 import type { PhotoSheetSummary } from '@/lib/validators/photo-sheet'
@@ -33,6 +40,8 @@ type Built = {
   url: string
   filename: string
   summary: PhotoSheetSummary | null
+  /** Photos uploaded for the sheet, sent again with the download. */
+  uploads: SheetUpload[]
 }
 /** run remounts the result, so Submit again starts (or finds) the build again. */
 type BuildFirst = { product: string; order: string; run: number }
@@ -58,6 +67,8 @@ export function ProductCreationForm({ brand }: ProductCreationFormProps): JSX.El
   const [manualBuild, setManualBuild] = useState<ManualBuild | null>(null)
   const [fields, setFields] = useState<ManualField[]>([])
   const [values, setValues] = useState<Record<string, string>>({})
+  const [customOn, setCustomOn] = useState(false)
+  const [customRows, setCustomRows] = useState<CustomPhoto[]>(() => [emptyCustomPhoto()])
 
   // The preview is a blob URL; release it when it is replaced or the page goes.
   useEffect(() => () => (built ? URL.revokeObjectURL(built.url) : undefined), [built])
@@ -65,16 +76,19 @@ export function ProductCreationForm({ brand }: ProductCreationFormProps): JSX.El
   const chosen = CREATABLE_PRODUCTS.find(p => p.value === product) ?? CREATABLE_PRODUCTS[0]
   const builtProduct = CREATABLE_PRODUCTS.find(p => p.value === built?.product)
   const buildFirstProduct = CREATABLE_PRODUCTS.find(p => p.value === buildFirst?.product)
+  const customActive = !manual.enabled && Boolean(chosen?.multiOrder) && customOn
+  const hasOrders =
+    orderNumber.trim() !== '' || (customActive && customRows.some(r => r.orders.trim() !== ''))
 
   function submitManual(): void {
-    const missing = fields.find(f => f.required && !(values[f.key] ?? '').trim())
+    const missing = fields.find(f => f.required && !manualValue(f, values).trim())
     if (missing) {
       setError(`Fill in ${missing.key}.`)
       return
     }
     if (!manual.variant) return
     const filled = Object.fromEntries(
-      fields.map(f => [f.key, (values[f.key] ?? '').trim()]).filter(([, v]) => v !== ''),
+      fields.map(f => [f.key, manualValue(f, values).trim()]).filter(([, v]) => v !== ''),
     )
     setBuilt(null)
     setBuildFirst(null)
@@ -101,8 +115,17 @@ export function ProductCreationForm({ brand }: ProductCreationFormProps): JSX.El
       return
     }
     setBuildFirst(null)
+    const uploads = customActive ? sheetUploads(customRows) : []
+    if (!Array.isArray(uploads)) {
+      setError(uploads.error)
+      return
+    }
     setPending('preview')
-    const res = await buildProductFile(brand, product, { order_number: order, format: 'png' })
+    const res = await buildProductFile(brand, product, {
+      order_number: order,
+      format: 'png',
+      uploads,
+    })
     setPending(null)
     if ('error' in res) {
       setError(res.error)
@@ -114,6 +137,7 @@ export function ProductCreationForm({ brand }: ProductCreationFormProps): JSX.El
       url: URL.createObjectURL(res.blob),
       filename: res.filename,
       summary: res.summary,
+      uploads,
     })
   }
 
@@ -124,6 +148,7 @@ export function ProductCreationForm({ brand }: ProductCreationFormProps): JSX.El
     const res = await buildProductFile(brand, built.product, {
       order_number: built.order,
       format: builtProduct.download.format,
+      uploads: built.uploads,
     })
     setPending(null)
     if ('error' in res) {
@@ -225,6 +250,25 @@ export function ProductCreationForm({ brand }: ProductCreationFormProps): JSX.El
               />
             </Field>
           )}
+          {!manual.enabled && chosen?.multiOrder ? (
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={customOn}
+                onChange={e => setCustomOn(e.target.checked)}
+              />
+              Add custom image
+            </label>
+          ) : null}
+          {customActive ? (
+            <div className="flex flex-col gap-2">
+              <p className="text-muted-foreground text-sm">
+                For each order named here, these images replace the customer’s photos, at the size
+                its product takes. An order named only here is added to the run.
+              </p>
+              <CustomPhotoUploads rows={customRows} onChange={setCustomRows} />
+            </div>
+          ) : null}
           {error ? (
             <p role="alert" className="bg-danger-subtle text-danger rounded-2xl px-4 py-3 text-sm">
               {error}
@@ -234,7 +278,7 @@ export function ProductCreationForm({ brand }: ProductCreationFormProps): JSX.El
             type="submit"
             disabled={
               pending !== null ||
-              (manual.enabled ? !manual.variant || fields.length === 0 : orderNumber.trim() === '')
+              (manual.enabled ? !manual.variant || fields.length === 0 : !hasOrders)
             }
           >
             <ImagePlus className="size-4" aria-hidden />
@@ -281,4 +325,30 @@ export function ProductCreationForm({ brand }: ProductCreationFormProps): JSX.El
       ) : null}
     </div>
   )
+}
+
+/** A field's value as it will be sent: a choice left alone is its default. */
+function manualValue(f: ManualField, values: Record<string, string>): string {
+  return values[f.key] ?? (f.options ? f.default : '')
+}
+
+/**
+ * The image rows as uploads, or the first thing to fix. A row left entirely
+ * empty is ignored.
+ */
+function sheetUploads(rows: CustomPhoto[]): SheetUpload[] | { error: string } {
+  const out: SheetUpload[] = []
+  for (const [i, r] of rows.entries()) {
+    const orders = r.orders.trim()
+    if (r.problem) return { error: `Image ${i + 1}: ${r.problem}` }
+    if (!r.blob && !orders) continue
+    if (!r.blob) return { error: `Image ${i + 1}: choose the image file.` }
+    if (!orders) return { error: `Image ${i + 1}: enter the order it belongs to.` }
+    out.push({ blob: r.blob, orders })
+  }
+  const total = out.reduce((sum, u) => sum + u.blob.size, 0)
+  if (total > MAX_UPLOAD_TOTAL_BYTES) {
+    return { error: 'The images are too large together; build them in two runs.' }
+  }
+  return out
 }

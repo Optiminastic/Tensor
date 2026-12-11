@@ -1,0 +1,40 @@
+/**
+ * Shrinking a photo in the browser before it is uploaded for a photo sheet.
+ *
+ * The largest sheet photo is about 106 mm, which needs roughly 1,250 px at
+ * 300 dpi; a phone photo is 4,000 px and several MB. The upload passes through
+ * the frontend's own route, whose host refuses bodies over about 4.5 MB, so
+ * the photo is redrawn at 2,000 px on its long side - still well above print
+ * resolution - and sent as a JPEG.
+ */
+
+const LONG_EDGE_PX = 2000
+const JPEG_QUALITY = 0.9
+
+/** The most the uploaded photos of one run may weigh together. */
+export const MAX_UPLOAD_TOTAL_BYTES = 4_000_000
+
+/** A photo redrawn small enough to upload, or why it could not be read. */
+export async function shrinkPhoto(file: File): Promise<Blob | { error: string }> {
+  let bitmap: ImageBitmap
+  try {
+    bitmap = await createImageBitmap(file)
+  } catch {
+    return { error: `${file.name} is not an image this browser can open (use JPEG, PNG or WebP).` }
+  }
+  const scale = Math.min(1, LONG_EDGE_PX / Math.max(bitmap.width, bitmap.height))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round(bitmap.width * scale)
+  canvas.height = Math.round(bitmap.height * scale)
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return { error: 'This browser cannot prepare the photo.' }
+  // White under any transparency: a JPEG has none, and black would print.
+  ctx.fillStyle = '#ffffff'
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+  bitmap.close()
+  const blob = await new Promise<Blob | null>(resolve =>
+    canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY),
+  )
+  return blob ?? { error: `${file.name} could not be prepared for upload.` }
+}
