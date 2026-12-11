@@ -23,6 +23,8 @@ export const ManualFieldSchema = z.object({
   default: z.string(),
   max_runes: z.number().nullable(),
   parts: z.array(z.string()),
+  /** When present, the only values the field takes: shown as one choice. */
+  options: z.array(z.object({ value: z.string(), label: z.string() })).optional(),
 })
 
 export type ManualField = z.infer<typeof ManualFieldSchema>

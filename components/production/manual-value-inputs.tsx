@@ -4,6 +4,7 @@ import { useEffect, useState, type JSX } from 'react'
 
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { Select } from '@/components/ui/select'
 import { fetchManualFields } from '@/lib/product-creation'
 import type { ManualField } from '@/lib/validators/manual-build'
 
@@ -79,20 +80,40 @@ export function ManualValueInputs({
             required={f.required}
             hint={hintFor(f)}
           >
-            <Input
-              id={id}
-              value={values[f.key] ?? ''}
-              onChange={e => onChange({ ...values, [f.key]: e.target.value })}
-              placeholder={f.default || undefined}
-              inputMode={f.value_type === 'number' ? 'decimal' : undefined}
-              maxLength={f.max_runes ?? undefined}
-              autoComplete="off"
-            />
+            {f.options ? (
+              <Select
+                id={id}
+                value={values[f.key] ?? f.default}
+                onChange={e => onChange({ ...values, [f.key]: e.target.value })}
+              >
+                {f.options.map(o => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </Select>
+            ) : (
+              <Input
+                id={id}
+                value={values[f.key] ?? ''}
+                onChange={e => onChange({ ...values, [f.key]: e.target.value })}
+                placeholder={f.default || undefined}
+                inputMode={f.value_type === 'number' ? 'decimal' : undefined}
+                maxLength={f.max_runes ?? undefined}
+                autoComplete="off"
+              />
+            )}
           </Field>
         )
       })}
     </div>
   )
+}
+
+/** What a choice does to the model, in the shop's words. */
+const OPTION_HINTS: Record<string, string> = {
+  side_hearts:
+    '1 heart sits at the right-hand end, 2 hearts at both ends; a charm adds the peg pair at the right-hand end and fits names of up to 10 letters.',
 }
 
 /** "step 2 first name" → "Step 2 first name". */
@@ -102,6 +123,7 @@ function sentenceCase(key: string): string {
 }
 
 function hintFor(f: ManualField): string {
+  if (f.options) return OPTION_HINTS[f.variable] ?? `Sets ${f.variable}`
   const parts = [`Sets ${f.variable}`]
   if (f.parts.length > 1) parts.push(`on the ${f.parts.join(', ')}`)
   if (f.max_runes) parts.push(`at most ${f.max_runes} characters`)
