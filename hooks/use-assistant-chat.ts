@@ -13,6 +13,7 @@ import {
 } from '@/services/assistant-client.service'
 
 interface AssistantChatState {
+  conversationId: string | null
   messages: UIMessage[]
   status: ChatStatus
   busy: boolean
@@ -98,6 +99,7 @@ export function useAssistantChat(
   }
 
   return {
+    conversationId: target.id,
     messages: chat.messages,
     status: chat.status,
     busy: chat.status === 'submitted' || chat.status === 'streaming',

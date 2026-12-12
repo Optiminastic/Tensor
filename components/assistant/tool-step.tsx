@@ -41,6 +41,14 @@ export function describeTool(toolName: string, input: unknown): string {
       return `Counting calls and messages, ${field(input, 'from')} to ${field(input, 'to')}`
     case 'abandoned_checkouts':
       return `Reading abandoned checkouts, last ${field(input, 'days')} days`
+    case 'recent_orders':
+      return `Listing orders, ${field(input, 'from')} to ${field(input, 'to')}`
+    case 'orders_with_product':
+      return `Finding orders with ${query}`
+    case 'list_recovery_contacts':
+      return `Listing calls and messages, ${field(input, 'from')} to ${field(input, 'to')}`
+    case 'prepare_model_file':
+      return `Checking order ${field(input, 'order')} for a 3MF`
     case 'find_registry_product':
       return `Searching the registry for ${query}`
     default:

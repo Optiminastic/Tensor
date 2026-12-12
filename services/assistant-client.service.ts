@@ -3,6 +3,7 @@ import {
   AssistantConversationListSchema,
   AssistantConversationSchema,
 } from '@/lib/validators/assistant'
+import { type ConfirmAction, ConfirmActionSchema } from '@/lib/validators/assistant-actions'
 
 /** The browser side of the Tensor Assistant: calls the app's own /api routes. */
 
@@ -45,4 +46,21 @@ export async function deleteAssistantConversation(id: string): Promise<void> {
 /** Where a chat's questions are posted. */
 export function assistantMessagesApi(id: string): string {
   return `/api/assistant/conversations/${encodeURIComponent(id)}/messages`
+}
+
+/** Presses Generate 3MF: starts the build an assistant step proposed. */
+export async function confirmAssistantAction(
+  conversationId: string,
+  toolCallId: string,
+): Promise<ConfirmAction> {
+  const response = await fetch(
+    `/api/assistant/conversations/${encodeURIComponent(conversationId)}/actions`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tool_call_id: toolCallId }),
+    },
+  )
+  if (!response.ok) throw new Error(await readDetail(response))
+  return ConfirmActionSchema.parse(await response.json())
 }

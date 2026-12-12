@@ -2,14 +2,16 @@ import type { UIMessage } from 'ai'
 import type { JSX } from 'react'
 
 import { AnswerText } from './answer-text'
+import { ProposalCard } from './proposal-card'
 import { ToolStep } from './tool-step'
 
 interface ChatMessageProps {
   message: UIMessage
+  conversationId: string | null
 }
 
 /** One turn: the question on the right, the answer and its lookups on the left. */
-export function ChatMessage({ message }: ChatMessageProps): JSX.Element {
+export function ChatMessage({ message, conversationId }: ChatMessageProps): JSX.Element {
   if (message.role === 'user') {
     const text = message.parts
       .map(part => (part.type === 'text' ? part.text : ''))
@@ -28,15 +30,24 @@ export function ChatMessage({ message }: ChatMessageProps): JSX.Element {
       {message.parts.map((part, index) => {
         if (part.type === 'text') return <AnswerText key={index} text={part.text} />
         if (part.type === 'dynamic-tool') {
+          const output = part.state === 'output-available' ? part.output : undefined
           return (
-            <ToolStep
-              key={part.toolCallId}
-              toolName={part.toolName}
-              state={part.state}
-              input={part.input}
-              output={part.state === 'output-available' ? part.output : undefined}
-              errorText={part.state === 'output-error' ? part.errorText : undefined}
-            />
+            <div key={part.toolCallId} className="flex flex-col gap-2">
+              <ToolStep
+                toolName={part.toolName}
+                state={part.state}
+                input={part.input}
+                output={output}
+                errorText={part.state === 'output-error' ? part.errorText : undefined}
+              />
+              {part.toolName === 'prepare_model_file' && output !== undefined ? (
+                <ProposalCard
+                  conversationId={conversationId}
+                  toolCallId={part.toolCallId}
+                  output={output}
+                />
+              ) : null}
+            </div>
           )
         }
         return null

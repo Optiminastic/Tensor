@@ -19,10 +19,15 @@ export function AssistantChat({
   conversationId,
   initialMessages,
 }: AssistantChatProps): JSX.Element {
-  const { messages, status, busy, errorText, send, stop } = useAssistantChat(
-    conversationId,
-    initialMessages,
-  )
+  const {
+    conversationId: activeId,
+    messages,
+    status,
+    busy,
+    errorText,
+    send,
+    stop,
+  } = useAssistantChat(conversationId, initialMessages)
   const endRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -37,7 +42,7 @@ export function AssistantChat({
         ) : (
           <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
             {messages.map(message => (
-              <ChatMessage key={message.id} message={message} />
+              <ChatMessage key={message.id} message={message} conversationId={activeId} />
             ))}
             {status === 'submitted' ? (
               <p className="text-muted-foreground text-sm">Thinking…</p>
