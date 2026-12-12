@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 /**
- * What prepare_model_file returned: the order it checked and, once someone
+ * What prepare_model_file (or prepare_custom_model_file) returned: the order it checked and, once someone
  * pressed Generate 3MF, the build it started (build_id).
  */
 export const ModelFileProposalSchema = z.object({
@@ -11,6 +11,10 @@ export const ModelFileProposalSchema = z.object({
   reason: z.string().optional(),
   items: z.array(z.object({ name: z.string(), sku: z.string() })).optional(),
   build_id: z.string().optional(),
+  /** Set by prepare_custom_model_file: the values the file is made from. */
+  custom: z.boolean().optional(),
+  values: z.record(z.string(), z.string()).optional(),
+  changed: z.array(z.string()).optional(),
 })
 export type ModelFileProposal = z.infer<typeof ModelFileProposalSchema>
 

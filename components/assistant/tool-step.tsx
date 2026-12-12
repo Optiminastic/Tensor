@@ -49,6 +49,12 @@ export function describeTool(toolName: string, input: unknown): string {
       return `Listing calls and messages, ${field(input, 'from')} to ${field(input, 'to')}`
     case 'prepare_model_file':
       return `Checking order ${field(input, 'order')} for a 3MF`
+    case 'prepare_custom_model_file':
+      return field(input, 'order')
+        ? `Checking order ${field(input, 'order')} with new values`
+        : `Checking ${field(input, 'sku')} with typed values`
+    case 'model_fields':
+      return `Reading the fields of ${field(input, 'sku')}`
     case 'find_registry_product':
       return `Searching the registry for ${query}`
     default:

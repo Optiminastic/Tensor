@@ -8,6 +8,8 @@ import { useModelFileBuild } from '@/hooks/use-model-file-build'
 import type { ProductBuild } from '@/lib/product-creation'
 import type { ModelFileProposal } from '@/lib/validators/assistant-actions'
 
+import { CustomValues } from './custom-values'
+
 interface ModelFileCardProps {
   conversationId: string | null
   toolCallId: string
@@ -21,8 +23,20 @@ const PROGRESS: Record<ProductBuild['status'], string> = {
   failed: 'The build failed.',
 }
 
+/** "3MF for order X", "Custom 3MF for order X" or, typed from nothing, "Custom 3MF". */
+function CardTitle({ proposal }: { proposal: ModelFileProposal }): JSX.Element {
+  const prefix = proposal.custom ? 'Custom 3MF' : '3MF'
+  if (proposal.order_number === 'MANUAL') return <>{prefix} from typed values</>
+  return (
+    <>
+      {prefix} for order{' '}
+      <span className="font-mono whitespace-nowrap">{proposal.order_number}</span>
+    </>
+  )
+}
+
 /**
- * The only thing the assistant can set going: an order's 3MF. Nothing is
+ * The only thing the assistant can set going: a 3MF, from an order or from custom values. Nothing is
  * built until the person presses Generate 3MF here.
  */
 export function ModelFileCard({
@@ -43,8 +57,7 @@ export function ModelFileCard({
         <FileBox aria-hidden className="text-muted-foreground mt-0.5 size-5 shrink-0" />
         <div className="flex min-w-0 flex-col gap-1">
           <p className="text-foreground text-sm font-medium">
-            3MF for order{' '}
-            <span className="font-mono whitespace-nowrap">{proposal.order_number}</span>
+            <CardTitle proposal={proposal} />
           </p>
           <ul className="text-muted-foreground text-sm">
             {(proposal.items ?? []).map(item => (
@@ -53,6 +66,9 @@ export function ModelFileCard({
               </li>
             ))}
           </ul>
+          {proposal.values ? (
+            <CustomValues values={proposal.values} changed={proposal.changed ?? []} />
+          ) : null}
         </div>
       </div>
       {error ? (
