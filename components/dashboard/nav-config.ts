@@ -26,6 +26,7 @@ import {
   Receipt,
   Send,
   Settings,
+  Sparkles,
   ShoppingBag,
   ShoppingCart,
   Store,
@@ -79,11 +80,14 @@ export interface WorkspaceSection {
   // brand-relative. A workspace area has no brand in its path, so there is
   // nothing to prefix them with.
   items?: NavLeaf[]
+  // A panel of its own instead of a list of pages: the Assistant lists its
+  // chats where other areas list their pages.
+  panel?: 'assistant'
 }
 
 // Static dashboard routes that must never be treated as a brand slug (Next
 // resolves these before the dynamic [brand] segment).
-export const RESERVED_SEGMENTS = ['users', 'settings', 'brands', 'projects']
+export const RESERVED_SEGMENTS = ['users', 'settings', 'brands', 'projects', 'assistant']
 
 // The sentinel brand slug for the global "all brands" view. It flows through the
 // same /dashboard/[brand]/... routes as a real brand, but every data fetch reads
@@ -282,6 +286,15 @@ export const PRIMARY_SECTIONS: PrimarySection[] = [
 ]
 
 export const WORKSPACE_SECTIONS: WorkspaceSection[] = [
+  // No permission: every role may ask. What each question may LOOK UP is
+  // gated in Tensor-Core per lookup, by the permission of the page it reads.
+  {
+    label: 'Assistant',
+    icon: Sparkles,
+    href: '/dashboard/assistant',
+    description: 'Ask Tensor about orders, jobs, batches and calls.',
+    panel: 'assistant',
+  },
   {
     label: 'Team',
     icon: Users,

@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { type JSX, useState } from 'react'
 
+import { ConversationList } from '@/components/assistant/conversation-list'
 import { NavSearch } from '@/components/dashboard/nav-search'
 import { NAV_GROUP_LABEL, navItemClass } from '@/components/dashboard/nav-styles'
 import { UserCard } from '@/components/dashboard/user-card'
@@ -35,6 +36,7 @@ interface ActiveSection {
   // are brand-relative and get the brand base prefixed. Without this flag a
   // Settings row would resolve to /dashboard/<brand>/dashboard/settings.
   absolute?: boolean
+  panel?: 'assistant'
 }
 
 function resolveActiveSection(pathname: string): ActiveSection {
@@ -52,6 +54,7 @@ function resolveActiveSection(pathname: string): ActiveSection {
       description: workspace.description,
       items: workspace.items,
       absolute: true,
+      panel: workspace.panel,
     }
   }
   return { label: PRIMARY_SECTIONS[0].label, description: PRIMARY_SECTIONS[0].description }
@@ -99,12 +102,12 @@ export function NavPanel({
         </div>
       ) : null}
 
-      {items.length > 0 ? (
+      {items.length > 0 || section.panel ? (
         <div className="px-3 pb-1">
           <NavSearch
             value={query}
             onChange={setQuery}
-            label={`Filter ${section.label.toLowerCase()} pages`}
+            label={section.panel ? 'Filter chats' : `Filter ${section.label.toLowerCase()} pages`}
           />
         </div>
       ) : null}
@@ -123,7 +126,9 @@ export function NavPanel({
           {section.label}
         </p>
 
-        {items.length > 0 ? (
+        {section.panel === 'assistant' ? (
+          <ConversationList filter={query} />
+        ) : items.length > 0 ? (
           shown.map(item => {
             const href = hrefFor(item)
             const active = href === activeHref
