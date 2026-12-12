@@ -22,7 +22,7 @@ const customerPaths = ['/p/', '/d/']
 
 // Static dashboard segments that are not brand slugs (kept in sync with
 // nav-config's RESERVED_SEGMENTS; inlined so the edge bundle stays light).
-const reservedSegments = ['users', 'settings', 'brands', 'projects']
+const reservedSegments = ['users', 'settings', 'brands', 'projects', 'assistant']
 
 // Remembers the brand the admin is viewing so bare /dashboard can return to it.
 // The global "all brands" sentinel ('all') is deliberately NOT a reserved segment,
