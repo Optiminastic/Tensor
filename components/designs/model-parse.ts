@@ -240,12 +240,28 @@ function collectParts(object: THREE.Object3D): MergePart[] {
     const position = src.getAttribute('position')
     const only = new THREE.BufferGeometry()
     only.setAttribute('position', position)
-    parts.push({ geometry: only, count: position.count, colour: materialColour(mesh.material) })
+    parts.push({ geometry: only, count: position.count, colour: meshColour(mesh) })
     if (src !== mesh.geometry) {
       src.dispose()
     }
   })
   return parts
+}
+
+// meshColour is a mesh's colour as #rrggbb, or null when it declares none.
+//
+// A 3MF colour group (<m:colorgroup>) loads as VERTEX colours on a plain white
+// material, not as a material colour. Tensor writes its print files that way
+// (Bambu Studio reads no other colour from a file it did not write), and every
+// part is one colour, so the first vertex says it. Read as the material, every
+// part came back white.
+function meshColour(mesh: THREE.Mesh): string | null {
+  const first = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material
+  const vertexColours = mesh.geometry.getAttribute('color')
+  if (first?.vertexColors && vertexColours && vertexColours.count > 0) {
+    return `#${new THREE.Color().fromBufferAttribute(vertexColours, 0).getHexString()}`
+  }
+  return materialColour(mesh.material)
 }
 
 // materialColour reads a mesh's material colour as #rrggbb (the first material of
