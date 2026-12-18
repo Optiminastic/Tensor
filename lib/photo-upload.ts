@@ -14,15 +14,25 @@ const JPEG_QUALITY = 0.9
 /** The most the uploaded photos of one run may weigh together. */
 export const MAX_UPLOAD_TOTAL_BYTES = 4_000_000
 
+/**
+ * The long edge for a DNP photo frame photo. Each photo fills 126 × 190 mm,
+ * which is about 2,250 px at 300 dpi, so it is kept larger than a sheet photo;
+ * two of them still fit under the upload limit.
+ */
+export const FRAME_LONG_EDGE_PX = 2400
+
 /** A photo redrawn small enough to upload, or why it could not be read. */
-export async function shrinkPhoto(file: File): Promise<Blob | { error: string }> {
+export async function shrinkPhoto(
+  file: File,
+  longEdge: number = LONG_EDGE_PX,
+): Promise<Blob | { error: string }> {
   let bitmap: ImageBitmap
   try {
     bitmap = await createImageBitmap(file)
   } catch {
     return { error: `${file.name} is not an image this browser can open (use JPEG, PNG or WebP).` }
   }
-  const scale = Math.min(1, LONG_EDGE_PX / Math.max(bitmap.width, bitmap.height))
+  const scale = Math.min(1, longEdge / Math.max(bitmap.width, bitmap.height))
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(bitmap.width * scale)
   canvas.height = Math.round(bitmap.height * scale)

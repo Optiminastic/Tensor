@@ -61,15 +61,16 @@ export async function POST(
 }
 
 /**
- * The request as Tensor-Core takes it: JSON, or for custom photo sheets with
- * uploaded photos the multipart form as sent (fetch sets its boundary).
+ * The request as Tensor-Core takes it: JSON, or - for custom photo sheets and
+ * the DNP photo frame with uploaded photos - the multipart form as sent (fetch
+ * sets its boundary).
  */
 async function forwardBody(
   request: NextRequest,
   product: string,
 ): Promise<{ headers: Record<string, string>; body: BodyInit }> {
   const multipart = (request.headers.get('content-type') ?? '').startsWith('multipart/')
-  if (multipart && product === 'custom-photo') {
+  if (multipart && (product === 'custom-photo' || product === 'dnp-photo-frame')) {
     return { headers: {}, body: await request.formData() }
   }
   const body: unknown = await request.json().catch(() => ({}))

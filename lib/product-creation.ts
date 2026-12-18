@@ -227,11 +227,16 @@ export type SheetUpload = { blob: Blob; orders: string }
 /** How the operator moved each photo in its box, by the photo's key. */
 export type SheetAdjust = Record<string, { x: number; y: number; zoom: number }>
 
+/** The two photos of a DNP photo frame, uploaded instead of the order's. */
+export type FrameSides = { left: Blob; right: Blob }
+
 /** One request for a product file; uploads, adjust and key are photo sheets'. */
 export type SheetRequestBody = {
   order_number: string
   format: string
   uploads?: SheetUpload[]
+  /** DNP photo frame: the left and right photos, replacing the order's. */
+  sides?: FrameSides
   adjust?: SheetAdjust
   /** The photo to draw alone, for format "tile". */
   key?: string
@@ -285,7 +290,16 @@ export function productBuildPartUrl(brand: string, id: string, part: string): st
 
 /** The request as JSON, or as a multipart form when photos are uploaded. */
 export function requestBody(body: SheetRequestBody): RequestInit {
-  const { uploads, ...rest } = body
+  const { uploads, sides, ...rest } = body
+  if (sides) {
+    // The order number is optional here: it only names the file.
+    const form = new FormData()
+    form.set('order_number', rest.order_number)
+    form.set('format', rest.format)
+    form.set('image_left', sides.left, 'left.jpg')
+    form.set('image_right', sides.right, 'right.jpg')
+    return { body: form }
+  }
   if (!uploads || uploads.length === 0) {
     return { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(rest) }
   }

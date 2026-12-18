@@ -10,6 +10,11 @@ import {
   CustomPhotoUploads,
   emptyCustomPhoto,
 } from '@/components/production/custom-photo-uploads'
+import {
+  emptyFramePhotos,
+  FramePhotoUploads,
+  type FramePhotos,
+} from '@/components/production/frame-photo-uploads'
 import { ManualSection } from '@/components/production/manual-section'
 import { PhotoSheetEditor } from '@/components/production/photo-sheet-editor'
 import { ProductCreationResult } from '@/components/production/product-creation-result'
@@ -23,6 +28,7 @@ import { MAX_UPLOAD_TOTAL_BYTES } from '@/lib/photo-upload'
 import {
   buildProductFile,
   CREATABLE_PRODUCTS,
+  type FrameSides,
   MANUAL_PRODUCT,
   saveBlob,
   type SheetAdjust,
@@ -48,6 +54,8 @@ type Built = {
   uploads: SheetUpload[]
   /** The operator's photo edits, sent with every redraw and download. */
   adjust: SheetAdjust
+  /** DNP photo frame photos chosen by hand, sent again with the download. */
+  sides?: FrameSides
 }
 /** run remounts the result, so Submit again starts (or finds) the build again. */
 type BuildFirst = { product: string; order: string; run: number }
@@ -76,6 +84,8 @@ export function ProductCreationForm({ brand }: ProductCreationFormProps): JSX.El
   const [customOn, setCustomOn] = useState(false)
   const [editing, setEditing] = useState(false)
   const [customRows, setCustomRows] = useState<CustomPhoto[]>(() => [emptyCustomPhoto()])
+  const [frameOn, setFrameOn] = useState(false)
+  const [framePhotos, setFramePhotos] = useState<FramePhotos>(emptyFramePhotos)
 
   // The preview is a blob URL; release it when it is replaced or the page goes.
   useEffect(() => () => (built ? URL.revokeObjectURL(built.url) : undefined), [built])
@@ -85,8 +95,11 @@ export function ProductCreationForm({ brand }: ProductCreationFormProps): JSX.El
   const builtProduct = CREATABLE_PRODUCTS.find(p => p.value === built?.product)
   const buildFirstOption = options.find(o => o.key === buildFirst?.product)
   const customActive = !manual.enabled && Boolean(chosen?.multiOrder) && customOn
-  const hasOrders =
-    orderNumber.trim() !== '' || (customActive && customRows.some(r => r.orders.trim() !== ''))
+  const isFrame = !manual.enabled && chosen?.value === 'dnp-photo-frame'
+  const frameActive = isFrame && frameOn
+  const hasOrders = frameActive
+    ? Boolean(framePhotos.left.blob && framePhotos.right.blob)
+    : orderNumber.trim() !== '' || (customActive && customRows.some(r => r.orders.trim() !== ''))
 
   function submitManual(): void {
     const missing = fields.find(f => f.required && !manualValue(f, values).trim())
@@ -128,11 +141,17 @@ export function ProductCreationForm({ brand }: ProductCreationFormProps): JSX.El
       setError(uploads.error)
       return
     }
+    const sides = frameActive ? frameSides(framePhotos) : undefined
+    if (sides && 'error' in sides) {
+      setError(sides.error)
+      return
+    }
     setPending('preview')
     const res = await buildProductFile(brand, product, {
       order_number: order,
       format: 'png',
       uploads,
+      sides,
     })
     setPending(null)
     if ('error' in res) {
@@ -147,6 +166,7 @@ export function ProductCreationForm({ brand }: ProductCreationFormProps): JSX.El
       summary: res.summary,
       uploads,
       adjust: {},
+      sides,
     })
   }
 
@@ -159,6 +179,7 @@ export function ProductCreationForm({ brand }: ProductCreationFormProps): JSX.El
       format: builtProduct.download.format,
       uploads: built.uploads,
       adjust: built.adjust,
+      sides: built.sides,
     })
     setPending(null)
     if ('error' in res) {
@@ -266,9 +287,11 @@ export function ProductCreationForm({ brand }: ProductCreationFormProps): JSX.El
               hint={
                 chosen?.multiOrder
                   ? 'Separate them with commas: 116324,115443,117584.'
-                  : 'T3DPS-116597 or just 116597.'
+                  : frameActive
+                    ? 'Optional with custom images: it only names the file.'
+                    : 'T3DPS-116597 or just 116597.'
               }
-              required
+              required={!frameActive}
             >
               <Input
                 id="pc-order"
@@ -280,6 +303,25 @@ export function ProductCreationForm({ brand }: ProductCreationFormProps): JSX.El
               />
             </Field>
           )}
+          {isFrame ? (
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={frameOn}
+                onChange={e => setFrameOn(e.target.checked)}
+              />
+              Use custom images
+            </label>
+          ) : null}
+          {frameActive ? (
+            <div className="flex flex-col gap-2">
+              <p className="text-muted-foreground text-sm">
+                These two photos are used instead of the order’s LEFT PHOTO and RIGHT PHOTO, each
+                cut into 9 strips on the A4 page.
+              </p>
+              <FramePhotoUploads photos={framePhotos} onChange={setFramePhotos} />
+            </div>
+          ) : null}
           {!manual.enabled && chosen?.multiOrder ? (
             <label className="flex items-center gap-2 text-sm">
               <input
@@ -369,6 +411,18 @@ export function ProductCreationForm({ brand }: ProductCreationFormProps): JSX.El
       ) : null}
     </div>
   )
+}
+
+/** The two frame photos to upload, or the first thing to fix. */
+function frameSides(photos: FramePhotos): FrameSides | { error: string } {
+  const problem = photos.left.problem ?? photos.right.problem
+  if (problem) return { error: problem }
+  if (!photos.left.blob) return { error: 'Choose the left photo.' }
+  if (!photos.right.blob) return { error: 'Choose the right photo.' }
+  if (photos.left.blob.size + photos.right.blob.size > MAX_UPLOAD_TOTAL_BYTES) {
+    return { error: 'The two photos are too large together; use smaller images.' }
+  }
+  return { left: photos.left.blob, right: photos.right.blob }
 }
 
 /** A field's value as it will be sent: a choice left alone is its default. */
