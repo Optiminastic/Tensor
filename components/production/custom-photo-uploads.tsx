@@ -6,7 +6,7 @@ import { useId, type JSX } from 'react'
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { shrinkPhoto } from '@/lib/photo-upload'
+import { PHOTO_ACCEPT, shrinkPhoto } from '@/lib/photo-upload'
 
 /** One uploaded photo and the orders it belongs to. */
 export interface CustomPhoto {
@@ -129,7 +129,7 @@ function PhotoRow({ index, row, onChoose, onOrders, onRemove }: PhotoRowProps): 
         <Input
           id={`${id}-file`}
           type="file"
-          accept="image/jpeg,image/png,image/webp"
+          accept={PHOTO_ACCEPT}
           aria-label={`Image ${index + 1} file`}
           onChange={e => onChoose(e.target.files?.[0])}
           className="text-sm"

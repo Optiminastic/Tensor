@@ -4,7 +4,7 @@ import { ImageUp } from 'lucide-react'
 import { useId, type JSX } from 'react'
 
 import { Input } from '@/components/ui/input'
-import { FRAME_LONG_EDGE_PX, shrinkPhoto } from '@/lib/photo-upload'
+import { FRAME_LONG_EDGE_PX, PHOTO_ACCEPT, shrinkPhoto } from '@/lib/photo-upload'
 
 /** One side of the frame: the photo as it will be uploaded, already shrunk. */
 export interface FramePhoto {
@@ -94,7 +94,7 @@ function SideSlot({ label, photo, onChoose }: SideSlotProps): JSX.Element {
       <Input
         id={`${id}-file`}
         type="file"
-        accept="image/jpeg,image/png,image/webp"
+        accept={PHOTO_ACCEPT}
         aria-label={`${label} file`}
         onChange={e => onChoose(e.target.files?.[0])}
         className="text-sm"
