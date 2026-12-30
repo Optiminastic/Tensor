@@ -51,6 +51,27 @@ export const CREATABLE_PRODUCTS: readonly CreatableProduct[] = [
     check: 'check both faces before printing.',
   },
   {
+    value: 'secret-message-frame',
+    label: 'Secret Message Frame',
+    hint: 'Uses the order’s top-photo, bottom-photo, Light and message. One A4 page: the photo sheet on the left; with Light ON the secret words sheet on the right, which shows only when the frame is lit.',
+    download: { format: 'pdf', label: 'Download print PDF' },
+    check: 'check both photos and the message before printing.',
+  },
+  {
+    value: 'love-couple-frame',
+    label: 'Love Couple Frame',
+    hint: 'Uses the order’s phrase, first and second name and photo-1 to photo-4. One A4 page with the photo page on the left, on glossy photo paper.',
+    download: { format: 'pdf', label: 'Download print PDF' },
+    check: 'check the four photos, the names and the phrase before printing.',
+  },
+  {
+    value: 'memory-roll',
+    label: 'Memory Roll',
+    hint: 'Uses the order’s can colour, first and second name, number of photos and photo-1 to photo-8. Page 1: the film strip on A3 glossy paper. Page 2: the can sticker on A4 sticker paper.',
+    download: { format: 'pdf', label: 'Download print PDF' },
+    check: 'check every photo, the names and the can colour before printing.',
+  },
+  {
     value: 'night-lamp',
     label: 'Night Lamp (Moon)',
     hint: 'Uses the order’s photo (file-1) and text (text-moon): the photo on a moon, the text on both sides, printed as a lithophane sphere.',

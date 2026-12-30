@@ -26,19 +26,26 @@ export function emptyFramePhotos(): FramePhotos {
 interface FramePhotoUploadsProps {
   photos: FramePhotos
   onChange: (photos: FramePhotos) => void
+  /** The two slots' names; the DNP frame's left and right by default. */
+  labels?: { left: string; right: string }
+  /** The thumbnail's shape: the DNP frame's tall photo by default. */
+  aspectClass?: string
 }
 
-const SIDES = [
-  { key: 'left', label: 'Left photo' },
-  { key: 'right', label: 'Right photo' },
-] as const
+const DNP_LABELS = { left: 'Left photo', right: 'Right photo' }
+const SIDES = ['left', 'right'] as const
 
 /**
  * The two photos of a DNP photo frame, chosen by hand instead of read from the
  * order: for an order with no photos, or a customer who sent new ones by
  * message. Each is cut into 9 strips, exactly as the order's own would be.
  */
-export function FramePhotoUploads({ photos, onChange }: FramePhotoUploadsProps): JSX.Element {
+export function FramePhotoUploads({
+  photos,
+  onChange,
+  labels = DNP_LABELS,
+  aspectClass = 'aspect-[2/3]',
+}: FramePhotoUploadsProps): JSX.Element {
   async function choose(side: 'left' | 'right', file: File | undefined): Promise<void> {
     const old = photos[side]
     if (old.preview) URL.revokeObjectURL(old.preview)
@@ -56,25 +63,28 @@ export function FramePhotoUploads({ photos, onChange }: FramePhotoUploadsProps):
 
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-      {SIDES.map(s => (
+      {SIDES.map(side => (
         <SideSlot
-          key={s.key}
-          label={s.label}
-          photo={photos[s.key]}
-          onChoose={file => void choose(s.key, file)}
+          key={side}
+          label={labels[side]}
+          photo={photos[side]}
+          aspectClass={aspectClass}
+          onChoose={file => void choose(side, file)}
         />
       ))}
     </div>
   )
 }
 
-interface SideSlotProps {
+export interface SideSlotProps {
   label: string
   photo: FramePhoto
+  aspectClass: string
   onChoose: (file: File | undefined) => void
 }
 
-function SideSlot({ label, photo, onChoose }: SideSlotProps): JSX.Element {
+/** One photo slot: its thumbnail, a file picker and why a file could not be used. */
+export function SideSlot({ label, photo, aspectClass, onChoose }: SideSlotProps): JSX.Element {
   const id = useId()
   return (
     <fieldset className="border-border flex flex-col gap-3 rounded-2xl border p-4">
@@ -84,10 +94,12 @@ function SideSlot({ label, photo, onChoose }: SideSlotProps): JSX.Element {
         <img
           src={photo.preview}
           alt={`${label}: ${photo.name}`}
-          className="border-border aspect-[2/3] w-full rounded-xl border object-cover"
+          className={`border-border w-full rounded-xl border object-cover ${aspectClass}`}
         />
       ) : (
-        <div className="bg-surface-muted text-muted-foreground flex aspect-[2/3] w-full items-center justify-center rounded-xl">
+        <div
+          className={`bg-surface-muted text-muted-foreground flex w-full items-center justify-center rounded-xl ${aspectClass}`}
+        >
           <ImageUp className="size-6" aria-hidden />
         </div>
       )}

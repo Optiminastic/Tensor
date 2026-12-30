@@ -14,7 +14,7 @@ export interface ProductOption {
  * Registry products that already have their own entry in the list, built by
  * code of their own: listing them again would offer the same thing twice.
  */
-const HAS_OWN_ENTRY = new Set(['T3DPS', 'COUPLES-DATE-PLANK'])
+const HAS_OWN_ENTRY = new Set(['T3DPS', 'COUPLES-DATE-PLANK', 'SMF', 'LCF', 'MR'])
 
 /** A registry product as a choice: built from the order like any other. */
 export function registryOption(p: ManualProduct): ProductOption {

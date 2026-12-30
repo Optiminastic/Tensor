@@ -5,6 +5,7 @@ import { useEffect, useState, type FormEvent, type JSX } from 'react'
 
 import { Select, SelectItem } from '@/components/base/select/select'
 import { BuildFirstResult } from '@/components/production/build-first-result'
+import { CoupleFrameCreator } from '@/components/production/couple-frame-creator'
 import {
   type CustomPhoto,
   CustomPhotoUploads,
@@ -16,8 +17,10 @@ import {
   type FramePhotos,
 } from '@/components/production/frame-photo-uploads'
 import { ManualSection } from '@/components/production/manual-section'
+import { MemoryRollCreator } from '@/components/production/memory-roll-creator'
 import { PhotoSheetEditor } from '@/components/production/photo-sheet-editor'
 import { ProductCreationResult } from '@/components/production/product-creation-result'
+import { SecretFrameCreator } from '@/components/production/secret-frame-creator'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
@@ -96,6 +99,11 @@ export function ProductCreationForm({ brand }: ProductCreationFormProps): JSX.El
   const buildFirstOption = options.find(o => o.key === buildFirst?.product)
   const customActive = !manual.enabled && Boolean(chosen?.multiOrder) && customOn
   const isFrame = !manual.enabled && chosen?.value === 'dnp-photo-frame'
+  // Its own inputs and buttons: Light, message and two photos, not just an order.
+  const isSecret = !manual.enabled && chosen?.value === 'secret-message-frame'
+  // The same for the Love Couple Frame: phrase, two names and four photos.
+  const isCouple = !manual.enabled && chosen?.value === 'love-couple-frame'
+  const isRoll = !manual.enabled && chosen?.value === 'memory-roll'
   const frameActive = isFrame && frameOn
   const hasOrders = frameActive
     ? Boolean(framePhotos.left.blob && framePhotos.right.blob)
@@ -122,6 +130,7 @@ export function ProductCreationForm({ brand }: ProductCreationFormProps): JSX.El
 
   async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault()
+    if (isSecret || isCouple || isRoll) return
     setError(null)
     if (manual.enabled) {
       submitManual()
@@ -261,105 +270,118 @@ export function ProductCreationForm({ brand }: ProductCreationFormProps): JSX.El
               </Select>
             )}
           </Field>
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={manual.enabled}
-              onChange={e => {
-                manual.setEnabled(e.target.checked)
-                setError(null)
-              }}
-            />
-            Add variable values manually
-          </label>
-          {manual.enabled ? (
-            <ManualSection
-              brand={brand}
-              manual={manual}
-              values={values}
-              onValues={setValues}
-              onFields={setFields}
-            />
+          {isSecret ? (
+            <SecretFrameCreator brand={brand} />
+          ) : isCouple ? (
+            <CoupleFrameCreator brand={brand} />
+          ) : isRoll ? (
+            <MemoryRollCreator brand={brand} />
           ) : (
-            <Field
-              label={chosen?.multiOrder ? 'Order numbers' : 'Order number'}
-              htmlFor="pc-order"
-              hint={
-                chosen?.multiOrder
-                  ? 'Separate them with commas: 116324,115443,117584.'
-                  : frameActive
-                    ? 'Optional with custom images: it only names the file.'
-                    : 'T3DPS-116597 or just 116597.'
-              }
-              required={!frameActive}
-            >
-              <Input
-                id="pc-order"
-                value={orderNumber}
-                onChange={e => setOrderNumber(e.target.value)}
-                placeholder={chosen?.multiOrder ? '116324,115443,117584' : '116597'}
-                className="font-mono"
-                autoComplete="off"
-              />
-            </Field>
+            <>
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={manual.enabled}
+                  onChange={e => {
+                    manual.setEnabled(e.target.checked)
+                    setError(null)
+                  }}
+                />
+                Add variable values manually
+              </label>
+              {manual.enabled ? (
+                <ManualSection
+                  brand={brand}
+                  manual={manual}
+                  values={values}
+                  onValues={setValues}
+                  onFields={setFields}
+                />
+              ) : (
+                <Field
+                  label={chosen?.multiOrder ? 'Order numbers' : 'Order number'}
+                  htmlFor="pc-order"
+                  hint={
+                    chosen?.multiOrder
+                      ? 'Separate them with commas: 116324,115443,117584.'
+                      : frameActive
+                        ? 'Optional with custom images: it only names the file.'
+                        : 'T3DPS-116597 or just 116597.'
+                  }
+                  required={!frameActive}
+                >
+                  <Input
+                    id="pc-order"
+                    value={orderNumber}
+                    onChange={e => setOrderNumber(e.target.value)}
+                    placeholder={chosen?.multiOrder ? '116324,115443,117584' : '116597'}
+                    className="font-mono"
+                    autoComplete="off"
+                  />
+                </Field>
+              )}
+              {isFrame ? (
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={frameOn}
+                    onChange={e => setFrameOn(e.target.checked)}
+                  />
+                  Use custom images
+                </label>
+              ) : null}
+              {frameActive ? (
+                <div className="flex flex-col gap-2">
+                  <p className="text-muted-foreground text-sm">
+                    These two photos are used instead of the order’s LEFT PHOTO and RIGHT PHOTO,
+                    each cut into 9 strips on the A4 page.
+                  </p>
+                  <FramePhotoUploads photos={framePhotos} onChange={setFramePhotos} />
+                </div>
+              ) : null}
+              {!manual.enabled && chosen?.multiOrder ? (
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={customOn}
+                    onChange={e => setCustomOn(e.target.checked)}
+                  />
+                  Add custom image
+                </label>
+              ) : null}
+              {customActive ? (
+                <div className="flex flex-col gap-2">
+                  <p className="text-muted-foreground text-sm">
+                    For each order named here, these images replace the customer’s photos, at the
+                    size its product takes. An order named only here is added to the run.
+                  </p>
+                  <CustomPhotoUploads rows={customRows} onChange={setCustomRows} />
+                </div>
+              ) : null}
+              {error ? (
+                <p
+                  role="alert"
+                  className="bg-danger-subtle text-danger rounded-2xl px-4 py-3 text-sm"
+                >
+                  {error}
+                </p>
+              ) : null}
+              <Button
+                type="submit"
+                disabled={
+                  pending !== null ||
+                  (manual.enabled ? !manual.variant || fields.length === 0 : !hasOrders)
+                }
+              >
+                <ImagePlus className="size-4" aria-hidden />
+                {pending === 'preview'
+                  ? chosen?.multiOrder
+                    ? 'Building… (fetching every photo)'
+                    : 'Building… (fetching the photo)'
+                  : 'Submit'}
+              </Button>
+            </>
           )}
-          {isFrame ? (
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={frameOn}
-                onChange={e => setFrameOn(e.target.checked)}
-              />
-              Use custom images
-            </label>
-          ) : null}
-          {frameActive ? (
-            <div className="flex flex-col gap-2">
-              <p className="text-muted-foreground text-sm">
-                These two photos are used instead of the order’s LEFT PHOTO and RIGHT PHOTO, each
-                cut into 9 strips on the A4 page.
-              </p>
-              <FramePhotoUploads photos={framePhotos} onChange={setFramePhotos} />
-            </div>
-          ) : null}
-          {!manual.enabled && chosen?.multiOrder ? (
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={customOn}
-                onChange={e => setCustomOn(e.target.checked)}
-              />
-              Add custom image
-            </label>
-          ) : null}
-          {customActive ? (
-            <div className="flex flex-col gap-2">
-              <p className="text-muted-foreground text-sm">
-                For each order named here, these images replace the customer’s photos, at the size
-                its product takes. An order named only here is added to the run.
-              </p>
-              <CustomPhotoUploads rows={customRows} onChange={setCustomRows} />
-            </div>
-          ) : null}
-          {error ? (
-            <p role="alert" className="bg-danger-subtle text-danger rounded-2xl px-4 py-3 text-sm">
-              {error}
-            </p>
-          ) : null}
-          <Button
-            type="submit"
-            disabled={
-              pending !== null ||
-              (manual.enabled ? !manual.variant || fields.length === 0 : !hasOrders)
-            }
-          >
-            <ImagePlus className="size-4" aria-hidden />
-            {pending === 'preview'
-              ? chosen?.multiOrder
-                ? 'Building… (fetching every photo)'
-                : 'Building… (fetching the photo)'
-              : 'Submit'}
-          </Button>
         </form>
       </Card>
 

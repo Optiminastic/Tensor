@@ -6,7 +6,15 @@ import { env } from '@/lib/env'
 export const runtime = 'nodejs'
 
 /** The products the page can build, by URL segment. Anything else is a 404. */
-const PRODUCTS = new Set(['dnp-photo-frame', 'night-lamp', 'moon-lamp', 'custom-photo'])
+const PRODUCTS = new Set([
+  'dnp-photo-frame',
+  'secret-message-frame',
+  'love-couple-frame',
+  'memory-roll',
+  'night-lamp',
+  'moon-lamp',
+  'custom-photo',
+])
 
 /**
  * How long the backend may take. Custom photo sheets download every photo of
@@ -60,17 +68,25 @@ export async function POST(
   return relay(upstream)
 }
 
+/** The products whose manual form sends photo files. */
+const TAKES_UPLOADS = new Set([
+  'custom-photo',
+  'dnp-photo-frame',
+  'secret-message-frame',
+  'love-couple-frame',
+  'memory-roll',
+])
+
 /**
- * The request as Tensor-Core takes it: JSON, or - for custom photo sheets and
- * the DNP photo frame with uploaded photos - the multipart form as sent (fetch
- * sets its boundary).
+ * The request as Tensor-Core takes it: JSON, or - for the products that take
+ * uploaded photos - the multipart form as sent (fetch sets its boundary).
  */
 async function forwardBody(
   request: NextRequest,
   product: string,
 ): Promise<{ headers: Record<string, string>; body: BodyInit }> {
   const multipart = (request.headers.get('content-type') ?? '').startsWith('multipart/')
-  if (multipart && (product === 'custom-photo' || product === 'dnp-photo-frame')) {
+  if (multipart && TAKES_UPLOADS.has(product)) {
     return { headers: {}, body: await request.formData() }
   }
   const body: unknown = await request.json().catch(() => ({}))
@@ -93,5 +109,13 @@ async function relay(upstream: Response): Promise<NextResponse> {
   // What the custom photo sheets hold and left out, for the page to show.
   const summary = upstream.headers.get('X-Photo-Sheet')
   if (summary) headers.set('X-Photo-Sheet', summary)
+  // The Light, message and page count a Secret Message Frame was built with.
+  const secret = upstream.headers.get('X-Secret-Frame')
+  if (secret) headers.set('X-Secret-Frame', secret)
+  // The phrase, names and photo quality a Love Couple Frame was built with.
+  const couple = upstream.headers.get('X-Love-Couple-Frame')
+  if (couple) headers.set('X-Love-Couple-Frame', couple)
+  const roll = upstream.headers.get('X-Memory-Roll')
+  if (roll) headers.set('X-Memory-Roll', roll)
   return new NextResponse(await upstream.arrayBuffer(), { status: 200, headers })
 }
