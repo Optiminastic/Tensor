@@ -150,7 +150,8 @@ export const CREATABLE_PRODUCTS: readonly CreatableProduct[] = [
     hint: 'Every customer photo in these orders, at the size set on its product’s Photo print size in the registry, or else the built-in size: DuoSnap 65 × 105 mm, fridge magnet 56.6 × 59.7 mm, Family Crossword by its photo frames (3 → 106 × 80, 4 → 89 × 67, 6 → 71 × 54 mm), social sticker round 51 mm (Large) or 41 mm. Each A4 sheet is filled before the next one starts.',
     download: { format: 'pdf', label: 'Download print PDF' },
     multiOrder: true,
-    check: 'check every photo and its order number before printing.',
+    check:
+      'check every photo and its order number, then print at 100% (actual size, not “Fit to page” or 2 pages per sheet) so each photo fits its frame.',
   },
 ]
 
