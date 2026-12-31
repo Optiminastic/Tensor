@@ -18,6 +18,7 @@ import {
 } from '@/components/production/frame-photo-uploads'
 import { ManualSection } from '@/components/production/manual-section'
 import { MemoryRollCreator } from '@/components/production/memory-roll-creator'
+import { NameStandCreator } from '@/components/production/name-stand-creator'
 import { PhotoSheetEditor } from '@/components/production/photo-sheet-editor'
 import { ProductCreationResult } from '@/components/production/product-creation-result'
 import { SecretFrameCreator } from '@/components/production/secret-frame-creator'
@@ -104,6 +105,7 @@ export function ProductCreationForm({ brand }: ProductCreationFormProps): JSX.El
   // The same for the Love Couple Frame: phrase, two names and four photos.
   const isCouple = !manual.enabled && chosen?.value === 'love-couple-frame'
   const isRoll = !manual.enabled && chosen?.value === 'memory-roll'
+  const isStand = !manual.enabled && chosen?.value === 'name-stand'
   const frameActive = isFrame && frameOn
   const hasOrders = frameActive
     ? Boolean(framePhotos.left.blob && framePhotos.right.blob)
@@ -130,7 +132,7 @@ export function ProductCreationForm({ brand }: ProductCreationFormProps): JSX.El
 
   async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault()
-    if (isSecret || isCouple || isRoll) return
+    if (isSecret || isCouple || isRoll || isStand) return
     setError(null)
     if (manual.enabled) {
       submitManual()
@@ -276,6 +278,8 @@ export function ProductCreationForm({ brand }: ProductCreationFormProps): JSX.El
             <CoupleFrameCreator brand={brand} />
           ) : isRoll ? (
             <MemoryRollCreator brand={brand} />
+          ) : isStand ? (
+            <NameStandCreator brand={brand} />
           ) : (
             <>
               <label className="flex items-center gap-2 text-sm">

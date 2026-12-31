@@ -72,6 +72,13 @@ export const CREATABLE_PRODUCTS: readonly CreatableProduct[] = [
     check: 'check every photo, the names and the can colour before printing.',
   },
   {
+    value: 'name-stand',
+    label: 'Memory Name Stand – photo print',
+    hint: 'Uses the order’s name and photo. The name’s length sets the polaroid: Small 6 × 9 cm up to 9 cm, Medium 9 × 9 cm up to 15 cm, Large 15 × 10 cm up to 22 cm, on one A4 page.',
+    download: { format: 'pdf', label: 'Download print PDF' },
+    check: 'check the photo and the name before printing.',
+  },
+  {
     value: 'night-lamp',
     label: 'Night Lamp (Moon)',
     hint: 'Uses the order’s photo (file-1) and text (text-moon): the photo on a moon, the text on both sides, printed as a lithophane sphere.',
