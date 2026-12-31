@@ -67,7 +67,7 @@ export const CREATABLE_PRODUCTS: readonly CreatableProduct[] = [
   {
     value: 'memory-roll',
     label: 'Memory Roll',
-    hint: 'Uses the order’s can colour, first and second name, number of photos and photo-1 to photo-8. Page 1: the film strip on A3 glossy paper. Page 2: the can sticker on A4 sticker paper.',
+    hint: 'Uses the order’s can colour, first and second name, number of photos, photo-1 to photo-8, the words under each photo (photo-1-bottom-text …) and last-message-on-roll for the last frame. Page 1: the film strip on A3 glossy paper. Page 2: the can sticker on A4 sticker paper.',
     download: { format: 'pdf', label: 'Download print PDF' },
     check: 'check every photo, the names and the can colour before printing.',
   },

@@ -131,7 +131,7 @@ export function MemoryRollInputs({
         <Input
           id="mr-end"
           value={values.end}
-          maxLength={28}
+          maxLength={40}
           autoComplete="off"
           onChange={e => onChange({ ...values, end: e.target.value })}
         />
