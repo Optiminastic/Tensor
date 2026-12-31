@@ -11,6 +11,7 @@ const PRODUCTS = new Set([
   'secret-message-frame',
   'love-couple-frame',
   'memory-roll',
+  'heart-vase',
   'name-stand',
   'night-lamp',
   'moon-lamp',
@@ -76,6 +77,7 @@ const TAKES_UPLOADS = new Set([
   'secret-message-frame',
   'love-couple-frame',
   'memory-roll',
+  'heart-vase',
   'name-stand',
 ])
 

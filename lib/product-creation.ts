@@ -72,6 +72,13 @@ export const CREATABLE_PRODUCTS: readonly CreatableProduct[] = [
     check: 'check every photo, the names and the can colour before printing.',
   },
   {
+    value: 'heart-vase',
+    label: 'Initials Heart Vase – photo print',
+    hint: 'Uses the order’s photo, text-line-one and two-line-two: the polaroid card that slides into the first letter, 120 × 160 mm on one A4 page.',
+    download: { format: 'pdf', label: 'Download print PDF' },
+    check: 'check the photo and the names before printing.',
+  },
+  {
     value: 'name-stand',
     label: 'Memory Name Stand – photo print',
     hint: 'Uses the order’s name and photo. The name’s length sets the polaroid: Small 6 × 9 cm up to 9 cm, Medium 9 × 9 cm up to 15 cm, Large 15 × 10 cm up to 22 cm, on one A4 page.',
