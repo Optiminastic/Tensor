@@ -12,6 +12,8 @@ interface BackgroundBuildButtonProps {
   product: string
   order: string
   label: string
+  /** The build request as JSON; the order's own by default. */
+  request?: string
 }
 
 /**
@@ -24,11 +26,12 @@ export function BackgroundBuildButton({
   product,
   order,
   label,
+  request,
 }: BackgroundBuildButtonProps): JSX.Element {
   const { build, error, starting, running, start } = useProductBuild(
     brand,
     product,
-    orderBuildRequest(order),
+    request ?? orderBuildRequest(order),
   )
 
   if (build?.status === 'done') {

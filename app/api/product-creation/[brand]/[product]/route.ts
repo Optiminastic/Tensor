@@ -79,6 +79,8 @@ const TAKES_UPLOADS = new Set([
   'memory-roll',
   'heart-vase',
   'name-stand',
+  'night-lamp',
+  'moon-lamp',
 ])
 
 /**
@@ -121,5 +123,10 @@ async function relay(upstream: Response): Promise<NextResponse> {
   if (couple) headers.set('X-Love-Couple-Frame', couple)
   const roll = upstream.headers.get('X-Memory-Roll')
   if (roll) headers.set('X-Memory-Roll', roll)
+  const vase = upstream.headers.get('X-Heart-Vase')
+  if (vase) headers.set('X-Heart-Vase', vase)
+  // The photo, text and size a lamp was built with.
+  const lamp = upstream.headers.get('X-Moon-Lamp')
+  if (lamp) headers.set('X-Moon-Lamp', lamp)
   return new NextResponse(await upstream.arrayBuffer(), { status: 200, headers })
 }

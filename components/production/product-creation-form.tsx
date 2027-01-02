@@ -17,6 +17,7 @@ import {
   type FramePhotos,
 } from '@/components/production/frame-photo-uploads'
 import { HeartVaseCreator } from '@/components/production/heart-vase-creator'
+import { LampCreator } from '@/components/production/lamp-creator'
 import { ManualSection } from '@/components/production/manual-section'
 import { MemoryRollCreator } from '@/components/production/memory-roll-creator'
 import { NameStandCreator } from '@/components/production/name-stand-creator'
@@ -108,6 +109,11 @@ export function ProductCreationForm({ brand }: ProductCreationFormProps): JSX.El
   const isRoll = !manual.enabled && chosen?.value === 'memory-roll'
   const isVase = !manual.enabled && chosen?.value === 'heart-vase'
   const isStand = !manual.enabled && chosen?.value === 'name-stand'
+  // The lamps: photo and text from the order, or entered by hand.
+  const lamp =
+    !manual.enabled && (chosen?.value === 'night-lamp' || chosen?.value === 'moon-lamp')
+      ? chosen.value
+      : null
   const frameActive = isFrame && frameOn
   const hasOrders = frameActive
     ? Boolean(framePhotos.left.blob && framePhotos.right.blob)
@@ -134,7 +140,7 @@ export function ProductCreationForm({ brand }: ProductCreationFormProps): JSX.El
 
   async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault()
-    if (isSecret || isCouple || isRoll || isVase || isStand) return
+    if (isSecret || isCouple || isRoll || isVase || isStand || lamp) return
     setError(null)
     if (manual.enabled) {
       submitManual()
@@ -284,6 +290,8 @@ export function ProductCreationForm({ brand }: ProductCreationFormProps): JSX.El
             <HeartVaseCreator brand={brand} />
           ) : isStand ? (
             <NameStandCreator brand={brand} />
+          ) : lamp && chosen ? (
+            <LampCreator key={lamp} brand={brand} product={chosen} />
           ) : (
             <>
               <label className="flex items-center gap-2 text-sm">
