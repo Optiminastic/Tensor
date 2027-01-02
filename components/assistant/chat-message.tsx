@@ -6,7 +6,11 @@ import { ProposalCard } from './proposal-card'
 import { ToolStep } from './tool-step'
 
 /** Steps that propose a build and carry a Generate 3MF button. */
-const PROPOSING_TOOLS = new Set(['prepare_model_file', 'prepare_custom_model_file'])
+const PROPOSING_TOOLS = new Set([
+  'prepare_model_file',
+  'prepare_custom_model_file',
+  'prepare_photo_prints',
+])
 
 interface ChatMessageProps {
   message: UIMessage
@@ -46,6 +50,7 @@ export function ChatMessage({ message, conversationId }: ChatMessageProps): JSX.
               {PROPOSING_TOOLS.has(part.toolName) && output !== undefined ? (
                 <ProposalCard
                   conversationId={conversationId}
+                  toolName={part.toolName}
                   toolCallId={part.toolCallId}
                   output={output}
                 />

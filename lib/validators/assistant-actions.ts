@@ -18,6 +18,24 @@ export const ModelFileProposalSchema = z.object({
 })
 export type ModelFileProposal = z.infer<typeof ModelFileProposalSchema>
 
+/** What prepare_photo_prints returned: the orders it checked and what each will print. */
+export const PhotoPackProposalSchema = z.object({
+  can_build: z.boolean(),
+  brand: z.string().optional(),
+  order_numbers: z.array(z.string()).nullish(),
+  orders: z
+    .array(
+      z.object({
+        order: z.string(),
+        sheet_photos: z.number(),
+        prints: z.array(z.string()).nullish(),
+      }),
+    )
+    .nullish(),
+  skipped: z.array(z.string()).nullish(),
+})
+export type PhotoPackProposal = z.infer<typeof PhotoPackProposalSchema>
+
 const BuildSchema = z.object({
   id: z.string(),
   status: z.enum(['queued', 'building', 'done', 'failed']),

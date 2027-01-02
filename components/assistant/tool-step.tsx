@@ -53,6 +53,8 @@ export function describeTool(toolName: string, input: unknown): string {
       return field(input, 'order')
         ? `Checking order ${field(input, 'order')} with new values`
         : `Checking ${field(input, 'sku')} with typed values`
+    case 'prepare_photo_prints':
+      return `Checking the photo prints of ${field(input, 'orders')}`
     case 'model_fields':
       return `Reading the fields of ${field(input, 'sku')}`
     case 'find_registry_product':

@@ -16,6 +16,7 @@ const PRODUCTS = new Set([
   'night-lamp',
   'moon-lamp',
   'custom-photo',
+  'photo-pack',
 ])
 
 /**
@@ -23,7 +24,7 @@ const PRODUCTS = new Set([
  * several orders - dozens of full-size phone pictures - before laying out.
  */
 function timeoutFor(product: string): number {
-  return product === 'custom-photo' ? 240_000 : 90_000
+  return product === 'custom-photo' || product === 'photo-pack' ? 240_000 : 90_000
 }
 
 /**
@@ -99,6 +100,22 @@ async function forwardBody(
   return { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
 }
 
+/**
+ * What a build was made from, sent beside the file for the page to show: the
+ * custom photo sheets' contents and skips, the Secret Message Frame's Light and
+ * message, the Love Couple Frame's phrase and names, the Memory Roll, the
+ * Heart Vase, the photo pack's parts, and the photo, text and size of a lamp.
+ */
+const SUMMARY_HEADERS = [
+  'X-Photo-Sheet',
+  'X-Secret-Frame',
+  'X-Love-Couple-Frame',
+  'X-Memory-Roll',
+  'X-Heart-Vase',
+  'X-Photo-Pack',
+  'X-Moon-Lamp',
+]
+
 /** Passes the built file through, or the backend's refusal as it was worded. */
 async function relay(upstream: Response): Promise<NextResponse> {
   if (!upstream.ok) {
@@ -112,21 +129,9 @@ async function relay(upstream: Response): Promise<NextResponse> {
     'Content-Disposition':
       upstream.headers.get('Content-Disposition') ?? 'attachment; filename="product.bin"',
   })
-  // What the custom photo sheets hold and left out, for the page to show.
-  const summary = upstream.headers.get('X-Photo-Sheet')
-  if (summary) headers.set('X-Photo-Sheet', summary)
-  // The Light, message and page count a Secret Message Frame was built with.
-  const secret = upstream.headers.get('X-Secret-Frame')
-  if (secret) headers.set('X-Secret-Frame', secret)
-  // The phrase, names and photo quality a Love Couple Frame was built with.
-  const couple = upstream.headers.get('X-Love-Couple-Frame')
-  if (couple) headers.set('X-Love-Couple-Frame', couple)
-  const roll = upstream.headers.get('X-Memory-Roll')
-  if (roll) headers.set('X-Memory-Roll', roll)
-  const vase = upstream.headers.get('X-Heart-Vase')
-  if (vase) headers.set('X-Heart-Vase', vase)
-  // The photo, text and size a lamp was built with.
-  const lamp = upstream.headers.get('X-Moon-Lamp')
-  if (lamp) headers.set('X-Moon-Lamp', lamp)
+  for (const name of SUMMARY_HEADERS) {
+    const value = upstream.headers.get(name)
+    if (value) headers.set(name, value)
+  }
   return new NextResponse(await upstream.arrayBuffer(), { status: 200, headers })
 }
